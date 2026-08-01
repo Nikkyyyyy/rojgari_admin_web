@@ -33,9 +33,11 @@ export function WorkerActionsMenu({
 
   useEffect(() => {
     if (!isOpen) return
+    const container = containerRef.current
+    if (!container || container.offsetParent === null) return
 
     const handlePointerDown = (event: MouseEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) onClose()
+      if (!container.contains(event.target as Node)) onClose()
     }
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
