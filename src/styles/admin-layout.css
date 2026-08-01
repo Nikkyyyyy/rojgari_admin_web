@@ -166,9 +166,13 @@
 .admin-workspace {
   display: flex;
   min-width: 0;
+  height: 100dvh;
   min-height: 100dvh;
   margin-left: var(--sidebar-expanded-width);
+  overflow-x: hidden;
+  overflow-y: auto;
   flex-direction: column;
+  overscroll-behavior-y: contain;
   transition: margin-left var(--layout-transition);
 }
 
