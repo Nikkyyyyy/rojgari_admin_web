@@ -1,11 +1,199 @@
+import { useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { FormMessage } from '../../components/auth/FormMessage'
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader'
-import { AdminPlaceholderPanel } from '../../components/layout/AdminPlaceholderPanel'
+import { WorkerDetailDrawer } from '../../components/workers/WorkerDetailDrawer'
+import { WorkerStatusDialog } from '../../components/workers/WorkerStatusDialog'
+import { WorkerSummaryGrid } from '../../components/workers/WorkerSummaryGrid'
+import { WorkersPagination } from '../../components/workers/WorkersPagination'
+import { WorkersTable } from '../../components/workers/WorkersTable'
+import { WorkersToolbar } from '../../components/workers/WorkersToolbar'
+import {
+  defaultWorkerFilters,
+  initialWorkersMockData,
+  workerSummaryStats,
+} from '../../mocks/workersMockData'
+import type { FormMessageState } from '../../types/auth'
+import type { WorkerListFilters, WorkerListItem } from '../../types/worker'
+
+const pageSize = 6
 
 export function WorkersPage() {
+  const navigate = useNavigate()
+  const panelRef = useRef<HTMLElement>(null)
+  const [workers, setWorkers] = useState<WorkerListItem[]>(() => initialWorkersMockData)
+  const [filters, setFilters] = useState<WorkerListFilters>(defaultWorkerFilters)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [selectedWorkerId, setSelectedWorkerId] = useState<string | null>(null)
+  const [statusWorkerId, setStatusWorkerId] = useState<string | null>(null)
+  const [openMenuWorkerId, setOpenMenuWorkerId] = useState<string | null>(null)
+  const [message, setMessage] = useState<FormMessageState | null>(null)
+
+  const filteredWorkers = useMemo(() => {
+    const search = filters.search.trim().toLowerCase()
+    const result = workers.filter((worker) => {
+      const matchesSearch = !search || [
+        worker.name,
+        worker.phone,
+        worker.email,
+        ...worker.skills.map((skill) => skill.name),
+      ].some((value) => value.toLowerCase().includes(search))
+      const matchesSkill = filters.skill === 'all'
+        || worker.skills.some((skill) => skill.iconKey === filters.skill)
+      const matchesVerification = filters.verification === 'all'
+        || worker.verificationStatus === filters.verification
+      const matchesAvailability = filters.availability === 'all'
+        || worker.availabilityStatus === filters.availability
+
+      return matchesSearch && matchesSkill && matchesVerification && matchesAvailability
+    })
+
+    return result.sort((first, second) => {
+      switch (filters.sort) {
+        case 'oldest':
+          return first.registeredTimestamp - second.registeredTimestamp
+        case 'name_asc':
+          return first.name.localeCompare(second.name)
+        case 'name_desc':
+          return second.name.localeCompare(first.name)
+        case 'highest_rating':
+          return (second.averageRating ?? -1) - (first.averageRating ?? -1)
+        case 'most_completed_jobs':
+          return second.completedJobs - first.completedJobs
+        case 'newest':
+        default:
+          return second.registeredTimestamp - first.registeredTimestamp
+      }
+    })
+  }, [filters, workers])
+
+  const totalPages = Math.max(1, Math.ceil(filteredWorkers.length / pageSize))
+  const visibleWorkers = filteredWorkers.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  )
+  const selectedWorker = workers.find((worker) => worker.id === selectedWorkerId) ?? null
+  const statusWorker = workers.find((worker) => worker.id === statusWorkerId) ?? null
+
+  const updateFilters = (nextFilters: WorkerListFilters) => {
+    setFilters(nextFilters)
+    setCurrentPage(1)
+    setOpenMenuWorkerId(null)
+    setMessage(null)
+  }
+
+  const clearFilters = () => {
+    setFilters(defaultWorkerFilters)
+    setCurrentPage(1)
+    setOpenMenuWorkerId(null)
+    setMessage(null)
+  }
+
+  const changePage = (page: number) => {
+    setCurrentPage(Math.min(Math.max(page, 1), totalPages))
+    setOpenMenuWorkerId(null)
+    requestAnimationFrame(() => panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+
+  const openVerification = (worker: WorkerListItem) => {
+    // BACKEND INTEGRATION TODO:
+    // After backend integration, pass the confirmed verification
+    // application identifier rather than a frontend mock worker ID.
+    navigate('/worker-verification', { state: { workerMockId: worker.id } })
+  }
+
+  const copyContact = async (label: 'Phone number' | 'Email address', value: string) => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard is unavailable')
+      await navigator.clipboard.writeText(value)
+      setMessage({ kind: 'success', text: `${label} copied.` })
+    } catch {
+      setMessage({
+        kind: 'info',
+        text: `Copy is unavailable in this browser. ${label}: ${value}`,
+      })
+    }
+  }
+
+  const confirmAccountStatus = () => {
+    if (!statusWorker) return
+    const nextStatus = statusWorker.accountStatus === 'active' ? 'inactive' : 'active'
+    setWorkers((currentWorkers) => currentWorkers.map((worker) => (
+      worker.id === statusWorker.id ? { ...worker, accountStatus: nextStatus } : worker
+    )))
+    setStatusWorkerId(null)
+    setOpenMenuWorkerId(null)
+    setMessage({
+      kind: 'success',
+      text: 'Worker status updated in frontend preview only.',
+    })
+  }
+
   return (
-    <>
-      <AdminPageHeader title="Workers" description="View and manage Rojgari workers." />
-      <AdminPlaceholderPanel message="Worker management UI will be implemented in a later phase." />
-    </>
+    <div className="workers-content">
+      <AdminPageHeader
+        title="Workers"
+        description="View and manage workers registered on the platform."
+      />
+
+      <WorkerSummaryGrid stats={workerSummaryStats} />
+
+      <WorkersToolbar
+        filters={filters}
+        resultCount={filteredWorkers.length}
+        onChange={updateFilters}
+        onClear={clearFilters}
+      />
+
+      <FormMessage message={message} />
+
+      <section ref={panelRef} className="workers-panel" aria-labelledby="registered-workers-heading">
+        <header className="workers-panel__header">
+          <div>
+            <h2 id="registered-workers-heading">Registered Workers</h2>
+            <p>Review worker profiles, verification and work summaries.</p>
+          </div>
+          <span>{filteredWorkers.length} results</span>
+        </header>
+
+        <WorkersTable
+          workers={visibleWorkers}
+          openMenuWorkerId={openMenuWorkerId}
+          onToggleMenu={(workerId) => setOpenMenuWorkerId((current) => (
+            current === workerId ? null : workerId
+          ))}
+          onCloseMenu={() => setOpenMenuWorkerId(null)}
+          onView={(worker) => setSelectedWorkerId(worker.id)}
+          onOpenVerification={openVerification}
+          onToggleAccount={(worker) => setStatusWorkerId(worker.id)}
+          onCopy={copyContact}
+        />
+
+        <WorkersPagination
+          currentPage={currentPage}
+          pageSize={pageSize}
+          totalItems={filteredWorkers.length}
+          totalPages={totalPages}
+          onPageChange={changePage}
+        />
+      </section>
+
+      {selectedWorker && (
+        <WorkerDetailDrawer
+          worker={selectedWorker}
+          onClose={() => setSelectedWorkerId(null)}
+          onOpenVerification={() => openVerification(selectedWorker)}
+          onToggleAccount={() => setStatusWorkerId(selectedWorker.id)}
+        />
+      )}
+
+      {statusWorker && (
+        <WorkerStatusDialog
+          worker={statusWorker}
+          onClose={() => setStatusWorkerId(null)}
+          onConfirm={confirmAccountStatus}
+        />
+      )}
+    </div>
   )
 }
