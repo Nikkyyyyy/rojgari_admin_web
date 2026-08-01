@@ -2,9 +2,12 @@ import {
   MdAssignmentTurnedIn,
   MdCalendarMonth,
   MdCategory,
+  MdCheckCircle,
   MdEventNote,
   MdGroups,
+  MdHourglassTop,
   MdLabelOutline,
+  MdOnlinePrediction,
   MdPersonOutline,
   MdVerifiedUser,
 } from 'react-icons/md'
@@ -15,6 +18,9 @@ const statIcons = {
   today_bookings: MdAssignmentTurnedIn,
   total_bookings: MdEventNote,
   categories: MdCategory,
+  verified_workers: MdCheckCircle,
+  pending_workers: MdHourglassTop,
+  available_workers: MdOnlinePrediction,
 }
 
 const activityIcons = {
@@ -34,4 +40,3 @@ export function ActivityIcon({ iconKey }: { iconKey: ActivityIconKey }) {
   const Icon = activityIcons[iconKey]
   return <Icon aria-hidden="true" />
 }
-

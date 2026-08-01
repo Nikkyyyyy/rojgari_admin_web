@@ -1,6 +1,13 @@
 export type DashboardTone = 'purple' | 'blue' | 'orange' | 'green'
 
-export type DashboardStatIconKey = 'workers' | 'today_bookings' | 'total_bookings' | 'categories'
+export type DashboardStatIconKey =
+  | 'workers'
+  | 'today_bookings'
+  | 'total_bookings'
+  | 'categories'
+  | 'verified_workers'
+  | 'pending_workers'
+  | 'available_workers'
 
 export type ActivityIconKey = 'worker' | 'verified' | 'booking' | 'calendar' | 'category'
 
