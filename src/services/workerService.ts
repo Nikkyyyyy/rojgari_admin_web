@@ -41,10 +41,14 @@ export async function getWorkers(
   _page: number,
   _pageSize: number,
 ): Promise<PaginatedWorkers> {
+  void _filters
+  void _page
+  void _pageSize
   return notImplemented('Worker listing')
 }
 
 export async function getWorkerDetails(_workerId: string): Promise<WorkerListItem> {
+  void _workerId
   return notImplemented('Worker detail retrieval')
 }
 
@@ -52,10 +56,13 @@ export async function updateWorkerAccountStatus(
   _workerId: string,
   _status: WorkerAccountStatus,
 ): Promise<WorkerListItem> {
+  void _workerId
+  void _status
   return notImplemented('Worker account-state update')
 }
 
 export async function getWorkerVerificationSummary(_workerId: string): Promise<WorkerListItem> {
+  void _workerId
   return notImplemented('Worker verification summary')
 }
 
