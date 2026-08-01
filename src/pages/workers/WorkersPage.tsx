@@ -105,7 +105,23 @@ export function WorkersPage() {
   const copyContact = async (label: 'Phone number' | 'Email address', value: string) => {
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard is unavailable')
-      await navigator.clipboard.writeText(value)
+      await new Promise<void>((resolve, reject) => {
+        const timeoutId = window.setTimeout(
+          () => reject(new Error('Clipboard request timed out')),
+          800,
+        )
+
+        navigator.clipboard.writeText(value).then(
+          () => {
+            window.clearTimeout(timeoutId)
+            resolve()
+          },
+          (error: unknown) => {
+            window.clearTimeout(timeoutId)
+            reject(error)
+          },
+        )
+      })
       setMessage({ kind: 'success', text: `${label} copied.` })
     } catch {
       setMessage({
