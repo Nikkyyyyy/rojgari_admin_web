@@ -1,0 +1,86 @@
+@font-face {
+  font-family: 'Poppins';
+  src: url('/assets/fonts/Poppins-Regular.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Poppins';
+  src: url('/assets/fonts/Poppins-Medium.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Poppins';
+  src: url('/assets/fonts/Poppins-Bold.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --color-primary: #6c3ef4;
+  --color-primary-dark: #5124d4;
+  --color-secondary: #7b61ff;
+  --color-orange: #ff8a3d;
+  --color-danger: #ff3b30;
+  --color-background: #f8f6ff;
+  --color-surface: #ffffff;
+  --color-light-purple: #ede7ff;
+  --color-text-primary: #14142b;
+  --color-text-secondary: #6e7191;
+  --color-border: #eaeaea;
+  --color-success: #22c55e;
+  --color-focus: rgba(108, 62, 244, 0.18);
+
+  --font-family: 'Poppins', 'Segoe UI', sans-serif;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.8125rem;
+  --font-size-base: 0.9375rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.5rem;
+  --font-size-2xl: clamp(1.65rem, 2.5vw, 2rem);
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 2rem;
+  --space-8: 2.5rem;
+  --space-9: 3rem;
+  --space-10: 4rem;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 5px 16px rgba(35, 20, 71, 0.06);
+  --shadow-card: 0 24px 60px rgba(43, 28, 79, 0.12);
+  --shadow-focus: 0 0 0 4px var(--color-focus);
+
+  --input-height: 3.5rem;
+  --button-height: 3.5rem;
+  --max-form-width: 32.5rem;
+  --transition-fast: 160ms ease;
+  --transition-base: 240ms ease;
+  --header-height: 4.5rem;
+  --sidebar-width: 16.5rem;
+  --sidebar-expanded-width: 16.5rem;
+  --sidebar-collapsed-width: 5.5rem;
+  --admin-header-height: 4.5rem;
+  --admin-drawer-width: min(19rem, calc(100vw - 3.5rem));
+  --admin-content-max-padding: 2rem;
+  --layout-transition: 220ms ease;
+}
