@@ -9,6 +9,7 @@ import './styles/auth.css'
 import './styles/admin-layout.css'
 import './styles/dashboard.css'
 import './styles/worker-verification.css'
+import './styles/workers.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
