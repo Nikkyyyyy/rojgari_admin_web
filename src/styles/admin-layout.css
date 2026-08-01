@@ -173,6 +173,7 @@
   overflow-y: auto;
   flex-direction: column;
   overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
   transition: margin-left var(--layout-transition);
 }
 
