@@ -41,6 +41,7 @@ export function AppRoutes() {
           <Route path="/worker-verification" element={<WorkerVerificationPage />} />
           <Route path="/workers" element={<WorkersPage />} />
           <Route path="/bookings" element={<BookingsPage />} />
+          <Route path="/books" element={<BookingsPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
