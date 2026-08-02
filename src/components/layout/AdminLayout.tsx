@@ -129,11 +129,10 @@ export function AdminLayout() {
             </div>
           )}
           <Outlet />
+          <footer className="admin-footer">
+            &copy; {new Date().getFullYear()} Rojgari. All rights reserved.
+          </footer>
         </AdminPageContainer>
-
-        <footer className="admin-footer">
-          © {new Date().getFullYear()} Rojgari. All rights reserved.
-        </footer>
       </div>
 
       {activeModal === 'profile' && (
