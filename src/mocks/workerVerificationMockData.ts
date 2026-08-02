@@ -114,6 +114,10 @@ export const workerVerificationMockApplications: WorkerVerificationApplication[]
       name: seed.name,
       initials: initialsFor(seed.name),
       avatarTone: (index % 6) + 1,
+      avatarUrl:
+        index % 2 === 0
+          ? '/assets/images/technician_avatar.png'
+          : '/assets/images/technician.png',
       primarySkill: seed.skill,
       submittedDate: seed.submittedDate,
       submittedDateTime: seed.submittedDateTime,

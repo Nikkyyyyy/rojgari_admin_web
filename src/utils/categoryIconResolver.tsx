@@ -1,29 +1,8 @@
-import {
-  MdAcUnit,
-  MdBuild,
-  MdCleaningServices,
-  MdComputer,
-  MdElectricalServices,
-  MdFormatPaint,
-  MdHandyman,
-  MdPlumbing,
-  MdTv,
-  MdYard,
-} from 'react-icons/md'
+import { createElement, useEffect, useState } from 'react'
+import { MdCategory } from 'react-icons/md'
+import { normalizeFlutterIconName } from '../constants/categoryIconOptions'
 import type { CategoryIconKey } from '../types/dashboard'
-
-const categoryIcons = {
-  plumbing: MdPlumbing,
-  electrical: MdElectricalServices,
-  mechanic: MdBuild,
-  gardening: MdYard,
-  cleaning: MdCleaningServices,
-  carpentry: MdHandyman,
-  painting: MdFormatPaint,
-  ac_repair: MdAcUnit,
-  computer_repair: MdComputer,
-  tv_repair: MdTv,
-}
+import { resolveKnownCategoryIconComponent } from './categoryIconRegistry'
 
 // BACKEND INTEGRATION TODO:
 // Confirm the shared category icon-key contract with the Flutter
@@ -35,6 +14,35 @@ const categoryIcons = {
 //
 // Do not store React components or Flutter IconData in backend data.
 export function CategoryIcon({ iconKey }: { iconKey: CategoryIconKey }) {
-  const Icon = categoryIcons[iconKey]
-  return <Icon aria-hidden="true" />
+  const Icon = resolveKnownCategoryIconComponent(iconKey)
+  const normalizedIconName = normalizeFlutterIconName(iconKey)
+  const [resolvedIcon, setResolvedIcon] = useState<{ name: string; codepoint: number | null } | null>(null)
+
+  useEffect(() => {
+    if (Icon) return
+    let isCurrent = true
+
+    import('../constants/flutterMaterialIconCodepoints').then(({ flutterMaterialIconCodepoints }) => {
+      if (isCurrent) {
+        setResolvedIcon({
+          name: normalizedIconName,
+          codepoint: flutterMaterialIconCodepoints[normalizedIconName] ?? null,
+        })
+      }
+    })
+
+    return () => {
+      isCurrent = false
+    }
+  }, [Icon, normalizedIconName])
+
+  if (Icon) return createElement(Icon, { 'aria-hidden': true })
+  const codepoint = resolvedIcon?.name === normalizedIconName ? resolvedIcon.codepoint : null
+  if (codepoint === null || codepoint === undefined) return <MdCategory aria-hidden="true" />
+
+  return (
+    <span className="category-material-icon" aria-hidden="true">
+      {String.fromCodePoint(codepoint)}
+    </span>
+  )
 }

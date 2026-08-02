@@ -7,6 +7,8 @@ import { BookingMediaLightbox } from '../../components/bookings/BookingMediaLigh
 import { BookingPagination } from '../../components/bookings/BookingPagination'
 import { BookingSummaryGrid } from '../../components/bookings/BookingSummaryGrid'
 import { BookingsTable } from '../../components/bookings/BookingsTable'
+import { AdminDataStatePanel } from '../../components/layout/AdminDataStatePanel'
+import type { AdminDataState } from '../../components/layout/AdminDataStatePanel'
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader'
 import { bookingSummaryStats, bookingsMockData, defaultBookingFilters } from '../../mocks/bookingsMockData'
 import type { FormMessageState } from '../../types/auth'
@@ -24,6 +26,7 @@ export function BookingsPage() {
   const [selectedMedia, setSelectedMedia] = useState<BookingMedia | null>(null)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [message, setMessage] = useState<FormMessageState | null>(null)
+  const [dataState, setDataState] = useState<AdminDataState>('ready')
 
   const filteredBookings = useMemo(() => bookingsMockData.filter((booking) => {
     const search = filters.search.trim().toLowerCase()
@@ -81,6 +84,15 @@ export function BookingsPage() {
       return
     }
     setMessage({ kind: 'info', text: `Customer profile for ${booking.customer.name} will be connected in a later phase.` })
+  }
+
+  if (dataState !== 'ready') {
+    return (
+      <>
+        <AdminPageHeader title="Bookings" description="View and manage all service bookings." />
+        <AdminDataStatePanel state={dataState} resourceName="bookings" onRetry={() => setDataState('ready')} />
+      </>
+    )
   }
 
   return (

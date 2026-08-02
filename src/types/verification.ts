@@ -33,6 +33,7 @@ export interface WorkerVerificationApplication {
   name: string
   initials: string
   avatarTone: number
+  avatarUrl: string
   primarySkill: string
   submittedDate: string
   submittedDateTime: string

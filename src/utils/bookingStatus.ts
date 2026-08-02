@@ -10,7 +10,3 @@ const labels: Record<BookingStatus, string> = {
 export function getBookingStatusLabel(status: BookingStatus) {
   return labels[status]
 }
-
-export function formatBookingAmount(amount: number) {
-  return `Rs. ${amount.toLocaleString('en-US')}`
-}

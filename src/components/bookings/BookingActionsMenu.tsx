@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { MdContentCopy, MdDownload, MdMoreVert, MdPersonOutline, MdPrint, MdVisibility } from 'react-icons/md'
+import { MdContentCopy, MdMoreVert, MdPersonOutline, MdPrint, MdVisibility } from 'react-icons/md'
 import type { BookingListItem } from '../../types/booking'
 
 interface BookingActionsMenuProps {
@@ -38,7 +38,6 @@ export function BookingActionsMenu({ booking, open, onToggle, onClose, onView, o
           <button type="button" role="menuitem" onClick={() => choose(onView)}><MdVisibility aria-hidden="true" /> View Details</button>
           <button type="button" role="menuitem" onClick={() => choose(onCopy)}><MdContentCopy aria-hidden="true" /> Copy Booking ID</button>
           <button type="button" role="menuitem" onClick={() => choose(onPrint)}><MdPrint aria-hidden="true" /> Print Booking</button>
-          <button type="button" role="menuitem" disabled><MdDownload aria-hidden="true" /> Download Invoice</button>
           <span role="separator" />
           <button type="button" role="menuitem" onClick={() => choose(() => onOpenPerson('worker'))}><MdPersonOutline aria-hidden="true" /> Open Worker</button>
           <button type="button" role="menuitem" onClick={() => choose(() => onOpenPerson('customer'))}><MdPersonOutline aria-hidden="true" /> Open Customer</button>
@@ -47,4 +46,3 @@ export function BookingActionsMenu({ booking, open, onToggle, onClose, onView, o
     </div>
   )
 }
-

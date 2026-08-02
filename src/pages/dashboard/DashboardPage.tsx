@@ -4,6 +4,8 @@ import { DashboardStatCard } from '../../components/dashboard/DashboardStatCard'
 import { EditDashboardCategoryModal } from '../../components/dashboard/EditDashboardCategoryModal'
 import { PendingVerificationPanel } from '../../components/dashboard/PendingVerificationPanel'
 import { RecentActivityPanel } from '../../components/dashboard/RecentActivityPanel'
+import { AdminDataStatePanel } from '../../components/layout/AdminDataStatePanel'
+import type { AdminDataState } from '../../components/layout/AdminDataStatePanel'
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader'
 import {
   dashboardCategorySummaries,
@@ -21,6 +23,7 @@ export function DashboardPage() {
   const [categories, setCategories] = useState<DashboardCategorySummary[]>(() =>
     dashboardCategorySummaries.map((category) => ({ ...category })),
   )
+  const [dataState, setDataState] = useState<AdminDataState>('ready')
   const [editingCategory, setEditingCategory] = useState<DashboardCategorySummary | null>(null)
 
   const resolvedStats = useMemo(
@@ -38,6 +41,15 @@ export function DashboardPage() {
       ),
     )
     setEditingCategory(null)
+  }
+
+  if (dataState !== 'ready') {
+    return (
+      <>
+        <AdminPageHeader title="Dashboard" description="Welcome back, Admin" />
+        <AdminDataStatePanel state={dataState} resourceName="dashboard data" onRetry={() => setDataState('ready')} />
+      </>
+    )
   }
 
   return (

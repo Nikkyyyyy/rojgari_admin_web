@@ -10,17 +10,24 @@ import { VerificationStatusBadge } from './VerificationStatusBadge'
 
 interface WorkerVerificationHeaderProps {
   application: WorkerVerificationApplication
+  onPreviewPhoto: () => void
 }
 
-export function WorkerVerificationHeader({ application }: WorkerVerificationHeaderProps) {
+export function WorkerVerificationHeader({ application, onPreviewPhoto }: WorkerVerificationHeaderProps) {
   return (
     <header className="verification-worker-header">
-      <span
-        className={`verification-avatar verification-avatar--large verification-avatar--${application.avatarTone}`}
-        aria-hidden="true"
+      <button
+        type="button"
+        className="verification-avatar-button"
+        onClick={onPreviewPhoto}
+        aria-label={`View ${application.name}'s profile photo`}
       >
-        {application.initials}
-      </span>
+        <span
+          className={`verification-avatar verification-avatar--large verification-avatar--${application.avatarTone}`}
+        >
+          <img src={application.avatarUrl} alt="" />
+        </span>
+      </button>
 
       <div className="verification-worker-header__main">
         <div className="verification-worker-header__title">

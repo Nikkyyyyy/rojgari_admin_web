@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { FormMessage } from '../../components/auth/FormMessage'
+import { AdminDataStatePanel } from '../../components/layout/AdminDataStatePanel'
+import type { AdminDataState } from '../../components/layout/AdminDataStatePanel'
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader'
 import { WorkerDetailDrawer } from '../../components/workers/WorkerDetailDrawer'
 import { WorkerStatusDialog } from '../../components/workers/WorkerStatusDialog'
@@ -28,6 +30,7 @@ export function WorkersPage() {
   const [statusWorkerId, setStatusWorkerId] = useState<string | null>(null)
   const [openMenuWorkerId, setOpenMenuWorkerId] = useState<string | null>(null)
   const [message, setMessage] = useState<FormMessageState | null>(null)
+  const [dataState, setDataState] = useState<AdminDataState>('ready')
 
   const filteredWorkers = useMemo(() => {
     const search = filters.search.trim().toLowerCase()
@@ -143,6 +146,15 @@ export function WorkersPage() {
       kind: 'success',
       text: 'Worker status updated in frontend preview only.',
     })
+  }
+
+  if (dataState !== 'ready') {
+    return (
+      <>
+        <AdminPageHeader title="Workers" description="View and manage workers registered on the platform." />
+        <AdminDataStatePanel state={dataState} resourceName="workers" onRetry={() => setDataState('ready')} />
+      </>
+    )
   }
 
   return (

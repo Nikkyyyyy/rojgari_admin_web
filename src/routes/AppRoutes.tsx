@@ -34,14 +34,18 @@ export function AppRoutes() {
           3. Load the admin's permissions.
           4. Redirect unauthorized users to /login.
           5. Preserve the requested destination where appropriate.
-          6. Avoid trusting frontend-only role checks for authorization. */}
+          6. Avoid trusting frontend-only role checks for authorization.
+
+          Frontend permission checks improve user experience only.
+          The Django backend must authorize every protected request,
+          regardless of whether the corresponding button or route
+          is visible in the React interface. */}
       <Route element={<MockAdminRoute />}>
         <Route element={<AdminLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/worker-verification" element={<WorkerVerificationPage />} />
           <Route path="/workers" element={<WorkersPage />} />
           <Route path="/bookings" element={<BookingsPage />} />
-          <Route path="/books" element={<BookingsPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route path="/settings" element={<SettingsPage />} />

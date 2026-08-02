@@ -14,17 +14,10 @@ export type DashboardStatIconKey =
 
 export type ActivityIconKey = 'worker' | 'verified' | 'booking' | 'calendar' | 'category'
 
-export type CategoryIconKey =
-  | 'plumbing'
-  | 'electrical'
-  | 'mechanic'
-  | 'gardening'
-  | 'cleaning'
-  | 'carpentry'
-  | 'painting'
-  | 'ac_repair'
-  | 'computer_repair'
-  | 'tv_repair'
+// Category icon keys are stable strings shared with Flutter and the backend.
+// Known mock values receive tailored React icons, while new valid Flutter
+// Material names remain supported without changing this type.
+export type CategoryIconKey = string
 
 export interface DashboardStatDetail {
   label: string

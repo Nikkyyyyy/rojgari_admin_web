@@ -1,4 +1,4 @@
-import { MdNotificationsNone } from 'react-icons/md'
+import { MdNotificationsNone, MdNotificationsOff } from 'react-icons/md'
 import type { AdminNotification } from '../../types/admin'
 
 interface NotificationButtonProps {
@@ -35,7 +35,7 @@ export function NotificationButton({
             <span>{count} unread</span>
           </div>
           <div className="notification-menu__list">
-            {notifications.map((notification) => (
+            {notifications.length > 0 ? notifications.map((notification) => (
               <div
                 key={notification.id}
                 className="notification-menu__item"
@@ -48,7 +48,13 @@ export function NotificationButton({
                   <span>{notification.timeLabel}</span>
                 </div>
               </div>
-            ))}
+            )) : (
+              <div className="notification-menu__empty" role="status">
+                <MdNotificationsOff aria-hidden="true" />
+                <strong>No notifications</strong>
+                <span>New admin activity will appear here.</span>
+              </div>
+            )}
           </div>
           <p className="notification-menu__footnote">
             Notification center will be implemented later.

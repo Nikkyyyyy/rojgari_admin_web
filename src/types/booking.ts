@@ -38,7 +38,6 @@ export interface BookingListItem {
   bookingDateLabel: string
   scheduledTime: string
   status: BookingStatus
-  amount: number
   serviceDescription: string
   location: string
   notes: string

@@ -77,7 +77,6 @@ export const bookingsMockData: BookingListItem[] = Array.from({ length: 42 }, (_
     bookingDateLabel: `${day} May 2024`,
     scheduledTime: times[index % times.length],
     status,
-    amount: status === 'cancelled' ? 0 : 900 + ((index * 150) % 1700),
     serviceDescription: `${category.name} service requested for a residential property. The worker should inspect the issue and complete the approved work safely.`,
     location: locations[index % locations.length],
     notes: index % 3 === 0 ? 'Customer requested a call before arrival.' : 'No additional admin notes.',

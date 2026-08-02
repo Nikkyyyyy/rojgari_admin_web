@@ -2,7 +2,6 @@ import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { MdClose, MdEmail, MdLocationOn, MdPhone } from 'react-icons/md'
 import type { BookingListItem, BookingMedia } from '../../types/booking'
-import { formatBookingAmount } from '../../utils/bookingStatus'
 import { CategoryIcon } from '../../utils/categoryIconResolver'
 import { BookingStatusBadge } from './BookingStatusBadge'
 import { BookingTimeline } from './BookingTimeline'
@@ -46,9 +45,9 @@ export function BookingDetailDrawer({ booking, onClose, onPreviewMedia }: Bookin
       <aside ref={drawerRef} className="booking-detail-drawer" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className="booking-drawer-header"><div><span>Booking Details</span><strong id={titleId}>{booking.id}</strong></div><button ref={closeRef} type="button" onClick={onClose} aria-label="Close booking details"><MdClose aria-hidden="true" /></button></header>
         <div className="booking-drawer-content">
-          <section className="booking-detail-hero"><span className={`booking-category booking-category--${booking.category.iconKey}`}><span><CategoryIcon iconKey={booking.category.iconKey} /></span>{booking.category.name}</span><BookingStatusBadge status={booking.status} /><strong>{formatBookingAmount(booking.amount)}</strong></section>
+          <section className="booking-detail-hero"><span className={`booking-category booking-category--${booking.category.iconKey}`}><span><CategoryIcon iconKey={booking.category.iconKey} /></span>{booking.category.name}</span><BookingStatusBadge status={booking.status} /></section>
 
-          <section className="booking-detail-section"><h3>Booking Summary</h3><dl className="booking-detail-grid"><div><dt>Booking ID</dt><dd>{booking.id}</dd></div><div><dt>Current Status</dt><dd><BookingStatusBadge status={booking.status} /></dd></div><div><dt>Booking Date</dt><dd>{booking.bookingDateLabel}</dd></div><div><dt>Scheduled Time</dt><dd>{booking.scheduledTime}</dd></div><div><dt>Category</dt><dd>{booking.category.name}</dd></div><div><dt>Amount</dt><dd>{formatBookingAmount(booking.amount)}</dd></div></dl></section>
+          <section className="booking-detail-section"><h3>Booking Summary</h3><dl className="booking-detail-grid"><div><dt>Booking ID</dt><dd>{booking.id}</dd></div><div><dt>Current Status</dt><dd><BookingStatusBadge status={booking.status} /></dd></div><div><dt>Booking Date</dt><dd>{booking.bookingDateLabel}</dd></div><div><dt>Scheduled Time</dt><dd>{booking.scheduledTime}</dd></div><div><dt>Category</dt><dd>{booking.category.name}</dd></div></dl></section>
 
           <section className="booking-detail-section"><h3>Customer Details</h3><div className="booking-contact-card"><span className="booking-avatar">{booking.customer.initials}</span><div><strong>{booking.customer.name}</strong><span><MdPhone aria-hidden="true" /> {booking.customer.phone}</span><span><MdEmail aria-hidden="true" /> {booking.customer.email}</span></div></div></section>
           <section className="booking-detail-section"><h3>Worker Details</h3><div className="booking-contact-card"><span className="booking-avatar">{booking.worker.initials}</span><div><strong>{booking.worker.name}</strong><span><MdPhone aria-hidden="true" /> {booking.worker.phone}</span><span><MdEmail aria-hidden="true" /> {booking.worker.email}</span></div></div></section>
@@ -64,4 +63,3 @@ export function BookingDetailDrawer({ booking, onClose, onPreviewMedia }: Bookin
     document.body,
   )
 }
-

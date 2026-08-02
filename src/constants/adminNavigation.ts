@@ -4,7 +4,6 @@ import {
   MdDashboard,
   MdInsertChartOutlined,
   MdPeopleOutline,
-  MdSettings,
   MdVerifiedUser,
 } from 'react-icons/md'
 import type { AdminNavigationItem } from '../types/admin'
@@ -16,5 +15,4 @@ export const adminNavigation: AdminNavigationItem[] = [
   { label: 'Bookings', path: '/bookings', icon: MdCalendarMonth },
   { label: 'Categories', path: '/categories', icon: MdCategory },
   { label: 'Reports', path: '/reports', icon: MdInsertChartOutlined },
-  { label: 'Settings', path: '/settings', icon: MdSettings },
 ]

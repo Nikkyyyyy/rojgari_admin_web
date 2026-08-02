@@ -25,7 +25,7 @@ export function VerificationApplicationListItem({
           className={`verification-avatar verification-avatar--${application.avatarTone}`}
           aria-hidden="true"
         >
-          {application.initials}
+          <img src={application.avatarUrl} alt="" />
         </span>
         <span className="verification-list-item__identity">
           <strong>{application.name}</strong>

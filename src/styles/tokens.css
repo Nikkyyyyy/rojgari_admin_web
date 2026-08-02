@@ -7,6 +7,14 @@
 }
 
 @font-face {
+  font-family: 'Material Icons';
+  src: url('/assets/fonts/MaterialIcons-Regular.otf') format('opentype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+
+@font-face {
   font-family: 'Poppins';
   src: url('/assets/fonts/Poppins-Medium.ttf') format('truetype');
   font-style: normal;
@@ -27,7 +35,9 @@
   --color-primary-dark: #5124d4;
   --color-secondary: #7b61ff;
   --color-orange: #ff8a3d;
+  --color-warning: #d97706;
   --color-danger: #ff3b30;
+  --color-information: #287cf0;
   --color-background: #f8f6ff;
   --color-surface: #ffffff;
   --color-light-purple: #ede7ff;
@@ -36,17 +46,20 @@
   --color-border: #eaeaea;
   --color-success: #22c55e;
   --color-focus: rgba(108, 62, 244, 0.18);
+  --color-disabled-background: #f1eff5;
+  --color-disabled-text: #9a96a8;
 
   --font-family: 'Poppins', 'Segoe UI', sans-serif;
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.8125rem;
-  --font-size-base: 0.9375rem;
-  --font-size-md: 1rem;
-  --font-size-lg: 1.125rem;
+  --font-size-xs: 0.8125rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-md: 1.0625rem;
+  --font-size-lg: 1.1875rem;
   --font-size-xl: 1.5rem;
   --font-size-2xl: clamp(1.65rem, 2.5vw, 2rem);
   --font-weight-regular: 400;
   --font-weight-medium: 500;
+  --font-weight-semibold: 600;
   --font-weight-bold: 700;
 
   --space-1: 0.25rem;
@@ -65,9 +78,14 @@
   --radius-lg: 1rem;
   --radius-xl: 1.5rem;
   --radius-pill: 999px;
+  --card-radius: var(--radius-lg);
+  --form-control-radius: var(--radius-sm);
+  --modal-radius: var(--radius-lg);
 
   --shadow-sm: 0 5px 16px rgba(35, 20, 71, 0.06);
+  --shadow-md: 0 18px 48px rgba(35, 20, 71, 0.14);
   --shadow-card: 0 24px 60px rgba(43, 28, 79, 0.12);
+  --shadow-overlay: 0 28px 80px rgba(24, 14, 48, 0.24);
   --shadow-focus: 0 0 0 4px var(--color-focus);
 
   --input-height: 3.5rem;
@@ -82,5 +100,11 @@
   --admin-header-height: 4.5rem;
   --admin-drawer-width: min(19rem, calc(100vw - 3.5rem));
   --admin-content-max-padding: 2rem;
+  --page-padding: clamp(1rem, 2.5vw, var(--admin-content-max-padding));
   --layout-transition: 220ms ease;
+  --z-sidebar: 30;
+  --z-header: 20;
+  --z-dropdown: 40;
+  --z-overlay: 100;
+  --z-modal: 120;
 }

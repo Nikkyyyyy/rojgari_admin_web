@@ -87,7 +87,7 @@
   margin-top: 0.35rem;
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
-  font-size: 0.7rem;
+  font-size: var(--font-size-sm);
   line-height: 1.4;
 }
 
@@ -185,7 +185,7 @@
 .dashboard-table th {
   background: #fcfbfe;
   color: var(--color-text-secondary);
-  font-size: 0.68rem;
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
 }
 
@@ -215,7 +215,7 @@
   place-items: center;
   border-radius: 50%;
   color: #493b63;
-  font-size: 0.63rem;
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
 }
 
@@ -263,7 +263,7 @@
   color: var(--color-primary);
   cursor: pointer;
   font-family: inherit;
-  font-size: 0.7rem;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   transition: background var(--transition-fast), color var(--transition-fast);
 }
@@ -309,7 +309,7 @@
 
 .recent-activity-item time {
   color: var(--color-text-secondary);
-  font-size: 0.68rem;
+  font-size: var(--font-size-xs);
   white-space: nowrap;
 }
 

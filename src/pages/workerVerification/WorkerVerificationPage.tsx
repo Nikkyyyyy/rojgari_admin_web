@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { FormMessage } from '../../components/auth/FormMessage'
+import { AdminDataStatePanel } from '../../components/layout/AdminDataStatePanel'
+import type { AdminDataState } from '../../components/layout/AdminDataStatePanel'
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader'
 import { DocumentPreviewModal } from '../../components/verification/DocumentPreviewModal'
 import { VerificationActionSection } from '../../components/verification/VerificationActionSection'
@@ -10,6 +12,7 @@ import { VerificationHistoryCard } from '../../components/verification/Verificat
 import { VerificationToolbar } from '../../components/verification/VerificationToolbar'
 import { WorkerDocumentsCard } from '../../components/verification/WorkerDocumentsCard'
 import { WorkerInformationCard } from '../../components/verification/WorkerInformationCard'
+import { WorkerPhotoModal } from '../../components/verification/WorkerPhotoModal'
 import { WorkerVerificationHeader } from '../../components/verification/WorkerVerificationHeader'
 import {
   verificationInitialFilters,
@@ -62,10 +65,12 @@ export function WorkerVerificationPage() {
   const [selectedApplicationId, setSelectedApplicationId] = useState('verification-mock-001')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [previewDocument, setPreviewDocument] = useState<VerificationDocument | null>(null)
+  const [previewWorkerPhoto, setPreviewWorkerPhoto] = useState<WorkerVerificationApplication | null>(null)
   const [decision, setDecision] = useState<VerificationDecisionKind | null>(null)
   const [note, setNote] = useState('')
   const [noteError, setNoteError] = useState('')
   const [message, setMessage] = useState<FormMessageState | null>(null)
+  const [dataState, setDataState] = useState<AdminDataState>('ready')
   const detailPanelRef = useRef<HTMLElement>(null)
 
   const filteredApplications = useMemo(() => {
@@ -232,6 +237,15 @@ export function WorkerVerificationPage() {
     setMessage({ kind: 'success', text: successText })
   }
 
+  if (dataState !== 'ready') {
+    return (
+      <>
+        <AdminPageHeader title="Worker Verification" description="Review and verify workers who have submitted their documents." />
+        <AdminDataStatePanel state={dataState} resourceName="verification applications" onRetry={() => setDataState('ready')} />
+      </>
+    )
+  }
+
   return (
     <>
       <AdminPageHeader
@@ -265,7 +279,10 @@ export function WorkerVerificationPage() {
 
           {selectedApplication ? (
             <section ref={detailPanelRef} className="verification-detail-panel" aria-live="polite">
-              <WorkerVerificationHeader application={selectedApplication} />
+              <WorkerVerificationHeader
+                application={selectedApplication}
+                onPreviewPhoto={() => setPreviewWorkerPhoto(selectedApplication)}
+              />
               <div className="verification-detail-grid">
                 <WorkerInformationCard application={selectedApplication} />
                 <WorkerDocumentsCard
@@ -318,6 +335,13 @@ export function WorkerVerificationPage() {
           document={previewDocument}
           workerName={selectedApplication.name}
           onClose={() => setPreviewDocument(null)}
+        />
+      )}
+
+      {previewWorkerPhoto && (
+        <WorkerPhotoModal
+          application={previewWorkerPhoto}
+          onClose={() => setPreviewWorkerPhoto(null)}
         />
       )}
 

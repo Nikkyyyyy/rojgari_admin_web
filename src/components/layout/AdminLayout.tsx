@@ -48,6 +48,12 @@ export function AdminLayout() {
     }
   }, [closeMobileSidebar, mobileSidebarOpen])
 
+  useEffect(() => {
+    if (!notice) return
+    const timeoutId = window.setTimeout(() => setNotice(null), 6500)
+    return () => window.clearTimeout(timeoutId)
+  }, [notice])
+
   const handleMenuClick = () => {
     if (window.matchMedia('(max-width: 900px)').matches) {
       setMobileSidebarOpen(true)
