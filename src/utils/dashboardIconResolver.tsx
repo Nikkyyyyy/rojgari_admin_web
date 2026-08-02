@@ -1,14 +1,17 @@
 import {
   MdAssignmentTurnedIn,
+  MdCancel,
   MdCalendarMonth,
   MdCategory,
   MdCheckCircle,
+  MdError,
   MdEventNote,
   MdGroups,
   MdHourglassTop,
   MdLabelOutline,
   MdOnlinePrediction,
   MdPersonOutline,
+  MdSchedule,
   MdVerifiedUser,
 } from 'react-icons/md'
 import type { ActivityIconKey, DashboardStatIconKey } from '../types/dashboard'
@@ -21,6 +24,10 @@ const statIcons = {
   verified_workers: MdCheckCircle,
   pending_workers: MdHourglassTop,
   available_workers: MdOnlinePrediction,
+  booking_completed: MdCheckCircle,
+  booking_ongoing: MdSchedule,
+  booking_cancelled: MdCancel,
+  booking_disputed: MdError,
 }
 
 const activityIcons = {
