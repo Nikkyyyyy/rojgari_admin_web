@@ -5,7 +5,6 @@ const labels: Record<BookingStatus, string> = {
   on_the_way: 'On The Way',
   completed: 'Completed',
   cancelled: 'Cancelled',
-  disputed: 'Disputed',
 }
 
 export function getBookingStatusLabel(status: BookingStatus) {
@@ -15,4 +14,3 @@ export function getBookingStatusLabel(status: BookingStatus) {
 export function formatBookingAmount(amount: number) {
   return `Rs. ${amount.toLocaleString('en-US')}`
 }
-

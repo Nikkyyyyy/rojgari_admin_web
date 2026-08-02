@@ -10,7 +10,7 @@ interface BookingFiltersProps {
   onClear: () => void
 }
 
-const statuses = ['working', 'on_the_way', 'completed', 'cancelled', 'disputed'] as const
+const statuses = ['working', 'on_the_way', 'completed', 'cancelled'] as const
 
 export function BookingFilters({ filters, onChange, onApply, onClear }: BookingFiltersProps) {
   const update = <Key extends keyof BookingFiltersState>(key: Key, value: BookingFiltersState[Key]) => {
@@ -69,4 +69,3 @@ export function BookingFilters({ filters, onChange, onApply, onClear }: BookingF
     </form>
   )
 }
-

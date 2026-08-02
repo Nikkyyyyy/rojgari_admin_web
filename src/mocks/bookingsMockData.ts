@@ -44,14 +44,13 @@ const categories = [
   { name: 'TV Repair', iconKey: 'tv_repair' as const, image: '/assets/images/tv_repair_icon.png' },
 ]
 
-const statuses: BookingStatus[] = ['working', 'on_the_way', 'completed', 'completed', 'cancelled', 'disputed']
+const statuses: BookingStatus[] = ['working', 'on_the_way', 'completed', 'completed', 'cancelled']
 const times = ['08:30 AM', '09:00 AM', '09:30 AM', '10:00 AM', '11:30 AM', '02:00 PM', '04:15 PM']
 const locations = ['Lalitpur, Nepal', 'Baneshwor, Kathmandu', 'Bhaktapur, Nepal', 'Kirtipur, Kathmandu', 'Boudha, Kathmandu']
 
 function buildTimeline(status: BookingStatus, index: number) {
   const completedCount: Record<BookingStatus, number> = {
     cancelled: 1,
-    disputed: 6,
     on_the_way: 3,
     working: 5,
     completed: 6,
@@ -95,7 +94,6 @@ export const bookingSummaryStats: DashboardStat[] = [
   { id: 'booking-completed', title: 'Completed', value: '285', iconKey: 'booking_completed', tone: 'green', details: [{ label: '83.3%', tone: 'green' }] },
   { id: 'booking-ongoing', title: 'Ongoing', value: '24', iconKey: 'booking_ongoing', tone: 'blue', details: [{ label: '7%', tone: 'blue' }] },
   { id: 'booking-cancelled', title: 'Cancelled', value: '23', iconKey: 'booking_cancelled', tone: 'orange', details: [{ label: '6.7%', tone: 'orange' }] },
-  { id: 'booking-disputed', title: 'Disputed', value: '10', iconKey: 'booking_disputed', tone: 'red', details: [{ label: '2.9%', tone: 'red' }] },
 ]
 
 export const defaultBookingFilters: BookingFiltersState = {
@@ -107,4 +105,3 @@ export const defaultBookingFilters: BookingFiltersState = {
 }
 
 export const bookingCategoryOptions = categories.map(({ name, iconKey }) => ({ name, iconKey }))
-

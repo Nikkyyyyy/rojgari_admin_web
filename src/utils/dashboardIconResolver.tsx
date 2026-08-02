@@ -4,7 +4,6 @@ import {
   MdCalendarMonth,
   MdCategory,
   MdCheckCircle,
-  MdError,
   MdEventNote,
   MdGroups,
   MdHourglassTop,
@@ -27,7 +26,6 @@ const statIcons = {
   booking_completed: MdCheckCircle,
   booking_ongoing: MdSchedule,
   booking_cancelled: MdCancel,
-  booking_disputed: MdError,
 }
 
 const activityIcons = {

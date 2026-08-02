@@ -1,6 +1,6 @@
 import type { CategoryIconKey } from './dashboard'
 
-export type BookingStatus = 'working' | 'on_the_way' | 'completed' | 'cancelled' | 'disputed'
+export type BookingStatus = 'working' | 'on_the_way' | 'completed' | 'cancelled'
 
 export interface BookingPerson {
   id: string
@@ -53,4 +53,3 @@ export interface BookingFiltersState {
   dateFrom: string
   dateTo: string
 }
-
