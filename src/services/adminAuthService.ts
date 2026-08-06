@@ -1,5 +1,9 @@
+import axiosClient from '../api/axiosClient'
+import { setAccessToken, setRefreshToken } from '../api/tokenStore'
+
 import type {
   AdminLoginInput,
+  AdminSessionUser,
   AdminPasswordResetRequestInput,
   AdminResetCodeInput,
   AdminResetPasswordInput,
@@ -13,14 +17,38 @@ export class AdminAuthServiceNotImplementedError extends Error {
   }
 }
 
-// BACKEND INTEGRATION TODO:
-// Replace these typed placeholders only after the backend team approves admin
-// authentication endpoints, request/response types, and the security strategy.
-// Keep endpoint URLs and transport mapping in this service instead of pages.
-// These functions deliberately make no HTTP requests and are not called by the UI.
-export async function loginAdmin(input: AdminLoginInput): Promise<never> {
-  void input
-  throw new AdminAuthServiceNotImplementedError('Admin login')
+interface AdminLoginApiResponse {
+  access: string
+  refresh: string
+  user: {
+    id: number
+    full_name: string
+    phone_number: string
+    email: string
+    role: string
+  }
+}
+
+//loginAdmin function has three jobs: call the backend, store the tokens, and return the user info. It return
+
+export async function loginAdmin(input: AdminLoginInput): Promise<AdminSessionUser> {
+  const response = await axiosClient.post<AdminLoginApiResponse>('login/', {
+    email: input.email,
+    password: input.password,
+  })
+
+  const { access, refresh, user } = response.data
+
+  setAccessToken(access)
+  setRefreshToken(refresh)
+
+  return {
+    id: user.id,
+    fullName: user.full_name,
+    phoneNumber: user.phone_number,
+    email: user.email,
+    role: user.role,
+  }
 }
 
 export async function requestAdminPasswordReset(

@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
-import { MockAdminAuthProvider } from './context/MockAdminAuthProvider'
+import { AdminAuthProvider } from './context/AdminAuthProvider'
 import './styles/tokens.css'
 import './styles/global.css'
 import './styles/auth.css'
@@ -15,9 +15,9 @@ import './styles/bookings.css'
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <MockAdminAuthProvider>
+      <AdminAuthProvider>
         <App />
-      </MockAdminAuthProvider>
+      </AdminAuthProvider>
     </BrowserRouter>
   </StrictMode>,
 )

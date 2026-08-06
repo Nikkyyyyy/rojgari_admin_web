@@ -32,3 +32,11 @@ export interface AdminSignupInput {
   confirmPassword: string
   acceptsTerms: boolean
 }
+
+export interface AdminSessionUser {
+  id: number
+  fullName: string
+  phoneNumber: string
+  email: string
+  role: string
+}

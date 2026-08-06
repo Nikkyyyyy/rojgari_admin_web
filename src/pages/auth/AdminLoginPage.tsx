@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { isAxiosError } from 'axios'
 import { MdAdminPanelSettings, MdContentCopy, MdMailOutline } from 'react-icons/md'
 import { AuthCard } from '../../components/auth/AuthCard'
 import { AuthFooterLink } from '../../components/auth/AuthFooterLink'
@@ -11,7 +12,7 @@ import { CheckboxField } from '../../components/auth/CheckboxField'
 import { FormField } from '../../components/auth/FormField'
 import { FormMessage } from '../../components/auth/FormMessage'
 import { PasswordField } from '../../components/auth/PasswordField'
-import { useMockAdminAuth } from '../../hooks/useMockAdminAuth'
+import { useAdminAuth } from '../../hooks/useAdminAuth'
 import { mockAdminCredentials } from '../../mocks/adminAuthMockData'
 import type { FormMessageState } from '../../types/auth'
 import { validateEmail, validatePassword } from '../../utils/authValidation'
@@ -25,17 +26,26 @@ interface LoginLocationState {
   from?: string
 }
 
+function extractLoginErrorMessage(error: unknown): string {
+  if (isAxiosError(error)) {
+    const data = error.response?.data as { detail?: string } | undefined
+    if (data?.detail) return data.detail
+  }
+  return 'Something went wrong. Please try again.'
+}
+
 export function AdminLoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { demoPassword, signIn } = useMockAdminAuth()
+  const { signIn } = useAdminAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
   const [errors, setErrors] = useState<LoginErrors>({})
   const [message, setMessage] = useState<FormMessageState | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const nextErrors = {
       email: validateEmail(email),
@@ -45,37 +55,21 @@ export function AdminLoginPage() {
     setMessage(null)
     if (nextErrors.email || nextErrors.password) return
 
-    const signedIn = signIn({ email, password, rememberMe })
-    if (!signedIn) {
-      setMessage({
-        kind: 'error',
-        text: 'The demo credentials do not match. Use the email and password shown below.',
-      })
-      return
+    setIsSubmitting(true)
+    try {
+      await signIn({ email, password, rememberMe })
+      const requestedPath = (location.state as LoginLocationState | null)?.from
+      navigate(requestedPath || '/dashboard', { replace: true })
+    } catch (error) {
+      setMessage({ kind: 'error', text: extractLoginErrorMessage(error) })
+    } finally {
+      setIsSubmitting(false)
     }
-
-    // BACKEND INTEGRATION TODO:
-    // Replace this UI-only login handler after the Django backend
-    // provides an approved admin authentication endpoint.
-    //
-    // Expected integration steps:
-    // 1. Send the admin email and password through adminAuthService.
-    // 2. Handle backend validation and authorization errors.
-    // 3. Receive the approved authentication response.
-    // 4. Store authentication using the security strategy agreed by the team.
-    // 5. Request the authenticated admin profile and permissions.
-    // 6. Confirm that the user has an authorized admin role.
-    // 7. Redirect the authorized admin to /dashboard.
-    //
-    // Do not connect components directly to backend URLs.
-    // Keep request and response mapping inside the service layer.
-    const requestedPath = (location.state as LoginLocationState | null)?.from
-    navigate(requestedPath || '/dashboard', { replace: true })
   }
 
   const fillDemoCredentials = () => {
     setEmail(mockAdminCredentials.email)
-    setPassword(demoPassword)
+    setPassword(mockAdminCredentials.password)
     setErrors({})
     setMessage({ kind: 'info', text: 'Demo credentials filled. Select Sign In to continue.' })
   }
@@ -100,7 +94,7 @@ export function AdminLoginPage() {
             </div>
             <div>
               <dt>Password</dt>
-              <dd>{demoPassword}</dd>
+              <dd>{mockAdminCredentials.password}</dd>
             </div>
           </dl>
           <button type="button" onClick={fillDemoCredentials}>
@@ -149,7 +143,7 @@ export function AdminLoginPage() {
             <Link to="/forgot-password">Forgot Password?</Link>
           </div>
           <FormMessage message={message} />
-          <AuthSubmitButton>Sign In</AuthSubmitButton>
+          <AuthSubmitButton isProcessing={isSubmitting}>Sign In</AuthSubmitButton>
         </form>
         <AuthFooterLink
           text="Do not have an admin account?"

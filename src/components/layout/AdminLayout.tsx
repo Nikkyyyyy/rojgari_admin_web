@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { MdClose, MdInfoOutline } from 'react-icons/md'
 import { Outlet, useNavigate } from 'react-router-dom'
-import { useMockAdminAuth } from '../../hooks/useMockAdminAuth'
+import { useAdminAuth } from '../../hooks/useAdminAuth'
 import { mockAdminNotifications, mockAdminProfile } from '../../mocks/adminMockData'
 import type { AdminProfileUpdateInput } from '../../types/admin'
 import { AdminHeader } from './AdminHeader'
@@ -21,7 +21,7 @@ type ActiveModal = 'profile' | 'profile-photo' | 'change-password' | 'logout' | 
 
 export function AdminLayout() {
   const navigate = useNavigate()
-  const { admin, changePassword, signOut, updateProfile } = useMockAdminAuth()
+  const { admin, changePassword, signOut, updateProfile } = useAdminAuth()
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const [notice, setNotice] = useState<LayoutNotice | null>(null)

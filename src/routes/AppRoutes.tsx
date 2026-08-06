@@ -12,7 +12,7 @@ import { ReportsPage } from '../pages/reports/ReportsPage'
 import { SettingsPage } from '../pages/settings/SettingsPage'
 import { WorkerVerificationPage } from '../pages/workerVerification/WorkerVerificationPage'
 import { WorkersPage } from '../pages/workers/WorkersPage'
-import { MockAdminRoute } from './MockAdminRoute'
+import { AdminRoute } from './AdminRoute'
 
 export function AppRoutes() {
   return (
@@ -40,7 +40,7 @@ export function AppRoutes() {
           The Django backend must authorize every protected request,
           regardless of whether the corresponding button or route
           is visible in the React interface. */}
-      <Route element={<MockAdminRoute />}>
+      <Route element={<AdminRoute />}>
         <Route element={<AdminLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/worker-verification" element={<WorkerVerificationPage />} />
