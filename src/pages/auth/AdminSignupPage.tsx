@@ -9,6 +9,7 @@ import {
   MdPhone,
   MdVerifiedUser,
 } from 'react-icons/md'
+import { extractErrorMessage } from '../../api/extractErrorMessage'
 import { AuthCard } from '../../components/auth/AuthCard'
 import { AuthLogo } from '../../components/auth/AuthLogo'
 import { AuthSubmitButton } from '../../components/auth/AuthSubmitButton'
@@ -19,6 +20,7 @@ import { OtpInput } from '../../components/auth/OtpInput'
 import { OtpResendControl } from '../../components/auth/OtpResendControl'
 import { PasswordField } from '../../components/auth/PasswordField'
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader'
+import { createAdmin, verifyAdminOtp } from '../../services/adminAuthService'
 import type { FormMessageState } from '../../types/auth'
 import {
   validateConfirmation,
@@ -53,6 +55,8 @@ export function AdminSignupPage() {
   const [verificationCode, setVerificationCode] = useState('')
   const [verificationCodeError, setVerificationCodeError] = useState('')
   const [isVerificationTimerPaused, setIsVerificationTimerPaused] = useState(false)
+  const [isSubmittingDetails, setIsSubmittingDetails] = useState(false)
+  const [isVerifying, setIsVerifying] = useState(false)
 
   useEffect(() => {
     document.getElementById('admin-main-content')?.scrollIntoView({ block: 'start' })
@@ -63,7 +67,7 @@ export function AdminSignupPage() {
     setMessage(null)
   }
 
-  const handleDetailsSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleDetailsSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const normalizedPhoneNumber = phoneNumber.trim()
     setPhoneNumber(normalizedPhoneNumber)
@@ -79,47 +83,71 @@ export function AdminSignupPage() {
     setMessage(null)
     if (Object.values(nextErrors).some(Boolean)) return
 
-    // BACKEND INTEGRATION TODO:
-    // Request an admin-creation verification code from the protected backend.
-    //
-    // The backend must validate the pending admin details, ensure the current
-    // admin is authorized, generate a short-lived code, and send it to the new
-    // admin email. Do not create the account before code verification succeeds.
-    //
-    // Do not reuse customer or worker signup endpoints.
-    // Do not enable unrestricted public admin registration.
-    setStep('verification')
-    setVerificationCode('')
-    setVerificationCodeError('')
-    setIsVerificationTimerPaused(false)
-    setMessage({
-      kind: 'info',
-      text: 'Account details validated. Verification code delivery requires backend integration.',
-    })
+    setIsSubmittingDetails(true)
+    try {
+      await createAdmin({
+        fullName,
+        email,
+        phoneNumber: normalizedPhoneNumber,
+        password,
+        confirmPassword,
+        acceptsTerms,
+      })
+      setStep('verification')
+      setVerificationCode('')
+      setVerificationCodeError('')
+      setIsVerificationTimerPaused(false)
+      setMessage({
+        kind: 'info',
+        text: 'Verification code sent. Check the new admin email.',
+      })
+    } catch (error) {
+      setMessage({ kind: 'error', text: extractErrorMessage(error) })
+    } finally {
+      setIsSubmittingDetails(false)
+    }
   }
 
-  const handleVerificationSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleVerificationSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const nextError = validateResetCode(verificationCode)
     setVerificationCodeError(nextError)
     setMessage(null)
     if (nextError) return
 
-    // BACKEND INTEGRATION TODO:
-    // Submit the pending admin details and verification code together through
-    // the protected admin-creation endpoint. The backend must validate code
-    // ownership, expiration, attempt limits and one-time usage before creating
-    // the account and recording the admin audit event.
-    setIsVerificationTimerPaused(true)
-    setMessage({
-      kind: 'success',
-      text: 'Verification code format accepted. Backend verification and account creation pending.',
-    })
+    setIsVerifying(true)
+    try {
+      await verifyAdminOtp({ phoneNumber, otp: verificationCode })
+      setMessage({
+        kind: 'success',
+        text: 'Admin account created successfully.',
+      })
+      setTimeout(() => {
+        setStep('details')
+        setFullName('')
+        setEmail('')
+        setPhoneNumber('')
+        setPassword('')
+        setConfirmPassword('')
+        setAcceptsTerms(false)
+        setErrors({})
+        setVerificationCode('')
+        setVerificationCodeError('')
+        setIsVerificationTimerPaused(false)
+        setMessage(null)
+      }, 1500)
+    } catch (error) {
+      setMessage({ kind: 'error', text: extractErrorMessage(error) })
+    } finally {
+      setIsVerifying(false)
+    }
   }
 
   const handleResendCode = () => {
     // BACKEND INTEGRATION TODO:
-    // Request a new admin-creation code and respect backend cooldown and rate limits.
+    // No resend endpoint has been provided for admin OTP verification yet.
+    // Request a new admin-creation code and respect backend cooldown and rate limits
+    // once one exists.
     setVerificationCode('')
     setVerificationCodeError('')
     setIsVerificationTimerPaused(false)
@@ -234,7 +262,9 @@ export function AdminSignupPage() {
                   I agree to the Terms of Use and Privacy Notice.
                 </CheckboxField>
                 <FormMessage message={message} />
-                <AuthSubmitButton>Send Verification Code</AuthSubmitButton>
+                <AuthSubmitButton isProcessing={isSubmittingDetails}>
+                  Send Verification Code
+                </AuthSubmitButton>
               </form>
             </>
           ) : (
@@ -273,7 +303,9 @@ export function AdminSignupPage() {
                   />
                 </div>
                 <FormMessage message={message} />
-                <AuthSubmitButton>Verify &amp; Create Account</AuthSubmitButton>
+                <AuthSubmitButton isProcessing={isVerifying}>
+                  Verify &amp; Create Account
+                </AuthSubmitButton>
               </form>
             </>
           )}

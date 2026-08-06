@@ -8,6 +8,9 @@ import type {
   AdminResetCodeInput,
   AdminResetPasswordInput,
   AdminSignupInput,
+  AdminCreateResponse,
+  AdminVerifyOtpInput,
+  AdminVerifyOtpResponse,
 } from '../types/auth'
 
 export class AdminAuthServiceNotImplementedError extends Error {
@@ -72,7 +75,33 @@ export async function resetAdminPassword(
   throw new AdminAuthServiceNotImplementedError('Admin password reset')
 }
 
-export async function createAdmin(input: AdminSignupInput): Promise<never> {
-  void input
-  throw new AdminAuthServiceNotImplementedError('Restricted admin creation')
+interface AdminCreateApiResponse {
+  message: string
+  expires_in: number
+}
+
+export async function createAdmin(input: AdminSignupInput): Promise<AdminCreateResponse> {
+  const response = await axiosClient.post<AdminCreateApiResponse>('create/', {
+    full_name: input.fullName,
+    phone_number: input.phoneNumber,
+    email: input.email,
+    password: input.password,
+    confirm_password: input.confirmPassword,
+  })
+
+  return {
+    message: response.data.message,
+    expiresIn: response.data.expires_in,
+  }
+}
+
+export async function verifyAdminOtp(
+  input: AdminVerifyOtpInput,
+): Promise<AdminVerifyOtpResponse> {
+  const response = await axiosClient.post<AdminVerifyOtpResponse>('verify-otp/', {
+    phone_number: input.phoneNumber,
+    otp: input.otp,
+  })
+
+  return response.data
 }

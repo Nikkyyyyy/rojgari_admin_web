@@ -40,3 +40,17 @@ export interface AdminSessionUser {
   email: string
   role: string
 }
+
+export interface AdminCreateResponse {
+  message: string
+  expiresIn: number
+}
+
+export interface AdminVerifyOtpInput {
+  phoneNumber: string
+  otp: string
+}
+
+export interface AdminVerifyOtpResponse {
+  message: string
+}

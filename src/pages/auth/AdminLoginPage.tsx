@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { isAxiosError } from 'axios'
 import { MdAdminPanelSettings, MdContentCopy, MdMailOutline } from 'react-icons/md'
+import { extractErrorMessage } from '../../api/extractErrorMessage'
 import { AuthCard } from '../../components/auth/AuthCard'
 import { AuthLayout } from '../../components/auth/AuthLayout'
 import { AuthPageHeader } from '../../components/auth/AuthPageHeader'
@@ -23,14 +23,6 @@ interface LoginErrors {
 
 interface LoginLocationState {
   from?: string
-}
-
-function extractLoginErrorMessage(error: unknown): string {
-  if (isAxiosError(error)) {
-    const data = error.response?.data as { detail?: string } | undefined
-    if (data?.detail) return data.detail
-  }
-  return 'Something went wrong. Please try again.'
 }
 
 export function AdminLoginPage() {
@@ -60,7 +52,7 @@ export function AdminLoginPage() {
       const requestedPath = (location.state as LoginLocationState | null)?.from
       navigate(requestedPath || '/dashboard', { replace: true })
     } catch (error) {
-      setMessage({ kind: 'error', text: extractLoginErrorMessage(error) })
+      setMessage({ kind: 'error', text: extractErrorMessage(error) })
     } finally {
       setIsSubmitting(false)
     }
