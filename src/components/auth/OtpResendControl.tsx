@@ -3,23 +3,25 @@ import { useEffect, useState } from 'react'
 interface OtpResendControlProps {
   onResend: () => void
   durationSeconds?: number
+  paused?: boolean
 }
 
 export function OtpResendControl({
   onResend,
   durationSeconds = 60,
+  paused = false,
 }: OtpResendControlProps) {
   const [remainingSeconds, setRemainingSeconds] = useState(durationSeconds)
 
   useEffect(() => {
-    if (remainingSeconds === 0) return
+    if (paused || remainingSeconds === 0) return
 
     const timeoutId = window.setTimeout(() => {
       setRemainingSeconds((current) => Math.max(0, current - 1))
     }, 1000)
 
     return () => window.clearTimeout(timeoutId)
-  }, [remainingSeconds])
+  }, [paused, remainingSeconds])
 
   const minutes = Math.floor(remainingSeconds / 60)
   const seconds = remainingSeconds % 60
@@ -27,7 +29,7 @@ export function OtpResendControl({
   const isCoolingDown = remainingSeconds > 0
 
   const handleResend = () => {
-    if (isCoolingDown) return
+    if (paused || isCoolingDown) return
     onResend()
     setRemainingSeconds(durationSeconds)
   }
@@ -37,9 +39,12 @@ export function OtpResendControl({
       className="text-action otp-resend-control"
       type="button"
       onClick={handleResend}
-      disabled={isCoolingDown}
+      disabled={paused || isCoolingDown}
+      data-paused={paused}
       aria-label={
-        isCoolingDown
+        paused
+          ? 'Resend Code unavailable after verification submission'
+          : isCoolingDown
           ? `Resend Code available in ${remainingSeconds} seconds`
           : 'Resend Code'
       }

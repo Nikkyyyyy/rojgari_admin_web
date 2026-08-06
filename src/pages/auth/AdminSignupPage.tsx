@@ -52,6 +52,7 @@ export function AdminSignupPage() {
   const [message, setMessage] = useState<FormMessageState | null>(null)
   const [verificationCode, setVerificationCode] = useState('')
   const [verificationCodeError, setVerificationCodeError] = useState('')
+  const [isVerificationTimerPaused, setIsVerificationTimerPaused] = useState(false)
 
   useEffect(() => {
     document.getElementById('admin-main-content')?.scrollIntoView({ block: 'start' })
@@ -90,6 +91,7 @@ export function AdminSignupPage() {
     setStep('verification')
     setVerificationCode('')
     setVerificationCodeError('')
+    setIsVerificationTimerPaused(false)
     setMessage({
       kind: 'info',
       text: 'Account details validated. Verification code delivery requires backend integration.',
@@ -108,6 +110,7 @@ export function AdminSignupPage() {
     // the protected admin-creation endpoint. The backend must validate code
     // ownership, expiration, attempt limits and one-time usage before creating
     // the account and recording the admin audit event.
+    setIsVerificationTimerPaused(true)
     setMessage({
       kind: 'success',
       text: 'Verification code format accepted. Backend verification and account creation pending.',
@@ -119,6 +122,7 @@ export function AdminSignupPage() {
     // Request a new admin-creation code and respect backend cooldown and rate limits.
     setVerificationCode('')
     setVerificationCodeError('')
+    setIsVerificationTimerPaused(false)
     setMessage({ kind: 'info', text: 'Code resend requires backend integration.' })
   }
 
@@ -126,6 +130,7 @@ export function AdminSignupPage() {
     setStep('details')
     setVerificationCode('')
     setVerificationCodeError('')
+    setIsVerificationTimerPaused(false)
     setMessage(null)
   }
 
@@ -262,7 +267,10 @@ export function AdminSignupPage() {
                   <button className="text-action" type="button" onClick={handleChangeDetails}>
                     Change Details
                   </button>
-                  <OtpResendControl onResend={handleResendCode} />
+                  <OtpResendControl
+                    onResend={handleResendCode}
+                    paused={isVerificationTimerPaused}
+                  />
                 </div>
                 <FormMessage message={message} />
                 <AuthSubmitButton>Verify &amp; Create Account</AuthSubmitButton>

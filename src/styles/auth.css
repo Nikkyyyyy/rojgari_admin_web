@@ -681,9 +681,10 @@
 .otp-resend-control__timer {
   min-width: 3.2rem;
   padding: 0.18rem 0.4rem;
+  border: 1px solid rgba(255, 59, 48, 0.18);
   border-radius: var(--radius-pill);
-  background: var(--color-light-purple);
-  color: var(--color-primary-dark);
+  background: #fff0ef;
+  color: var(--color-danger);
   font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -695,8 +696,8 @@
 }
 
 .otp-resend-control:disabled .otp-resend-control__timer {
-  background: var(--color-disabled-background);
-  color: var(--color-disabled-text);
+  background: #fff0ef;
+  color: var(--color-danger);
 }
 
 .signup-notice {

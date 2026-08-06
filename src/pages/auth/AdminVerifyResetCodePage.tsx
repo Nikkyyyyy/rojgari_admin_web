@@ -17,6 +17,7 @@ export function AdminVerifyResetCodePage() {
   const [codeError, setCodeError] = useState('')
   const [message, setMessage] = useState<FormMessageState | null>(null)
   const [isValidated, setIsValidated] = useState(false)
+  const [isTimerPaused, setIsTimerPaused] = useState(false)
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -36,6 +37,7 @@ export function AdminVerifyResetCodePage() {
     //
     // Only navigate to reset-password after the backend confirms success.
     // Do not trust frontend-only code validation.
+    setIsTimerPaused(true)
     setIsValidated(true)
     setMessage({
       kind: 'success',
@@ -51,6 +53,7 @@ export function AdminVerifyResetCodePage() {
     setCodeError('')
     setMessage({ kind: 'info', text: 'Code resend requires backend integration.' })
     setIsValidated(false)
+    setIsTimerPaused(false)
   }
 
   return (
@@ -76,7 +79,7 @@ export function AdminVerifyResetCodePage() {
             />
           </div>
           <div className="verify-actions">
-            <OtpResendControl onResend={handleResend} />
+            <OtpResendControl onResend={handleResend} paused={isTimerPaused} />
             <Link to="/forgot-password">Change Email</Link>
           </div>
           <FormMessage message={message} />
