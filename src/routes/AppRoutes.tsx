@@ -22,7 +22,6 @@ export function AppRoutes() {
       <Route path="/forgot-password" element={<AdminForgotPasswordPage />} />
       <Route path="/verify-reset-code" element={<AdminVerifyResetCodePage />} />
       <Route path="/reset-password" element={<AdminResetPasswordPage />} />
-      <Route path="/signup" element={<AdminSignupPage />} />
 
       {/* BACKEND INTEGRATION TODO:
           Replace this in-memory demo route grouping with real admin route protection
@@ -49,6 +48,7 @@ export function AppRoutes() {
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/signup" element={<AdminSignupPage />} />
           <Route path="/profile" element={<Navigate to="/dashboard" replace />} />
           <Route path="/change-password" element={<Navigate to="/dashboard" replace />} />
           <Route path="/notification-settings" element={<Navigate to="/dashboard" replace />} />

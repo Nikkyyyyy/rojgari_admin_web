@@ -3,7 +3,6 @@ import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { MdAdminPanelSettings, MdContentCopy, MdMailOutline } from 'react-icons/md'
 import { AuthCard } from '../../components/auth/AuthCard'
-import { AuthFooterLink } from '../../components/auth/AuthFooterLink'
 import { AuthLayout } from '../../components/auth/AuthLayout'
 import { AuthPageHeader } from '../../components/auth/AuthPageHeader'
 import { AuthSubmitButton } from '../../components/auth/AuthSubmitButton'
@@ -151,11 +150,6 @@ export function AdminLoginPage() {
           <FormMessage message={message} />
           <AuthSubmitButton>Sign In</AuthSubmitButton>
         </form>
-        <AuthFooterLink
-          text="Do not have an admin account?"
-          linkText="Create Account"
-          to="/signup"
-        />
       </AuthCard>
     </AuthLayout>
   )

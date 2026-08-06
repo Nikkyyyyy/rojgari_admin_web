@@ -671,6 +671,34 @@
   font-weight: var(--font-weight-medium);
 }
 
+.otp-resend-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+
+.otp-resend-control__timer {
+  min-width: 3.2rem;
+  padding: 0.18rem 0.4rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-light-purple);
+  color: var(--color-primary-dark);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.otp-resend-control:disabled {
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+.otp-resend-control:disabled .otp-resend-control__timer {
+  background: var(--color-disabled-background);
+  color: var(--color-disabled-text);
+}
+
 .signup-notice {
   margin-top: 1.25rem;
   padding: 0.75rem 0.9rem;

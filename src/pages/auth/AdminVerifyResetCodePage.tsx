@@ -8,6 +8,7 @@ import { AuthPageHeader } from '../../components/auth/AuthPageHeader'
 import { AuthSubmitButton } from '../../components/auth/AuthSubmitButton'
 import { FormMessage } from '../../components/auth/FormMessage'
 import { OtpInput } from '../../components/auth/OtpInput'
+import { OtpResendControl } from '../../components/auth/OtpResendControl'
 import type { FormMessageState } from '../../types/auth'
 import { validateResetCode } from '../../utils/authValidation'
 
@@ -46,6 +47,8 @@ export function AdminVerifyResetCodePage() {
     // BACKEND INTEGRATION TODO:
     // Request a new reset code from the backend.
     // Respect backend cooldown and rate-limit information.
+    setCode('')
+    setCodeError('')
     setMessage({ kind: 'info', text: 'Code resend requires backend integration.' })
     setIsValidated(false)
   }
@@ -73,9 +76,7 @@ export function AdminVerifyResetCodePage() {
             />
           </div>
           <div className="verify-actions">
-            <button className="text-action" type="button" onClick={handleResend}>
-              Resend Code
-            </button>
+            <OtpResendControl onResend={handleResend} />
             <Link to="/forgot-password">Change Email</Link>
           </div>
           <FormMessage message={message} />
