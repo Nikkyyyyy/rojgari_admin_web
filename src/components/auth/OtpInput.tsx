@@ -12,7 +12,7 @@ const codeLength = 6
 export function OtpInput({ value, onChange, error }: OtpInputProps) {
   const inputRefs = useRef<Array<HTMLInputElement | null>>([])
   const digits = Array.from({ length: codeLength }, (_, index) => value[index] ?? '')
-  const errorId = 'reset-code-error'
+  const errorId = 'verification-code-error'
 
   const updateDigit = (index: number, nextValue: string) => {
     const digit = nextValue.replace(/\D/g, '').slice(-1)

@@ -2,6 +2,7 @@ import {
   MdHelpOutline,
   MdLockOutline,
   MdLogout,
+  MdPersonAdd,
   MdPersonOutline,
   MdSettings,
 } from 'react-icons/md'
@@ -61,6 +62,15 @@ export function AdminProfileMenu({
       </div>
 
       <div className="admin-profile-menu__group admin-profile-menu__group--divided">
+        <NavLink
+          to="/signup"
+          role="menuitem"
+          onClick={onClose}
+          className={({ isActive }) => (isActive ? 'is-active' : undefined)}
+        >
+          <MdPersonAdd aria-hidden="true" />
+          <span>Create Admin Account</span>
+        </NavLink>
         <NavLink
           to="/settings"
           role="menuitem"
