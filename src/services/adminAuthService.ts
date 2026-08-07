@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios'
 import axiosClient from '../api/axiosClient'
 import { setAccessToken, setRefreshToken } from '../api/tokenStore'
 
@@ -75,23 +76,55 @@ export async function resetAdminPassword(
   throw new AdminAuthServiceNotImplementedError('Admin password reset')
 }
 
+export class AdminCreateValidationError extends Error {
+  fieldErrors: Record<string, string>
+
+  constructor(fieldErrors: Record<string, string>) {
+    super(Object.values(fieldErrors)[0] ?? 'Validation failed.')
+    this.name = 'AdminCreateValidationError'
+    this.fieldErrors = fieldErrors
+  }
+}
+
 interface AdminCreateApiResponse {
+  success: boolean
   message: string
-  expires_in: number
+  expires_in?: number
 }
 
 export async function createAdmin(input: AdminSignupInput): Promise<AdminCreateResponse> {
-  const response = await axiosClient.post<AdminCreateApiResponse>('create/', {
-    full_name: input.fullName,
-    phone_number: input.phoneNumber,
-    email: input.email,
-    password: input.password,
-    confirm_password: input.confirmPassword,
-  })
+  try {
+    const response = await axiosClient.post<AdminCreateApiResponse>('create/', {
+      full_name: input.fullName,
+      phone_number: input.phoneNumber,
+      email: input.email,
+      password: input.password,
+      confirm_password: input.confirmPassword,
+    })
 
-  return {
-    message: response.data.message,
-    expiresIn: response.data.expires_in,
+    return {
+      message: response.data.message,
+      expiresIn: response.data.expires_in ?? 0,
+    }
+  } catch (error) {
+    // Duplicate phone/email/pending-registration errors come back as
+    // standard DRF field errors, e.g. {"phone_number": ["message"]} - the
+    // backend currently only ever reports one field per request (it stops
+    // at the first check that fails), but this collects every field the
+    // response does contain so the UI is ready if that ever changes.
+    if (isAxiosError(error) && error.response?.status === 400) {
+      const data = error.response.data as Record<string, unknown>
+      const fieldErrors: Record<string, string> = {}
+      for (const [field, value] of Object.entries(data)) {
+        if (Array.isArray(value) && typeof value[0] === 'string') {
+          fieldErrors[field] = value[0]
+        }
+      }
+      if (Object.keys(fieldErrors).length > 0) {
+        throw new AdminCreateValidationError(fieldErrors)
+      }
+    }
+    throw error
   }
 }
 

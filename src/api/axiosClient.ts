@@ -1,6 +1,7 @@
 import axios from "axios"
 import type { AxiosError, InternalAxiosRequestConfig } from "axios"
 import { clearTokens, getAccessToken, getRefreshToken, setAccessToken } from "./tokenStore"
+import { notifySessionExpired } from "./sessionExpiry"
 
 //axios.create() returns an object that already has methods like
 // .get(), .post(), .put(), .delete(), etc.
@@ -21,7 +22,7 @@ axiosClient.interceptors.request.use((config) => {
 // call instead of one each.
 let refreshPromise: Promise<string> | null = null
 
-async function refreshAccessToken(): Promise<string> {
+export async function refreshAccessToken(): Promise<string> {
   const refreshToken = getRefreshToken()
   if (!refreshToken) {
     throw new Error("No refresh token available.")
@@ -72,7 +73,7 @@ axiosClient.interceptors.response.use(
       return axiosClient(originalRequest)
     } catch (refreshError) {
       clearTokens()
-      window.location.href = "/login"
+      notifySessionExpired()
       throw refreshError
     }
   },

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { DashboardCategoriesPanel } from '../../components/dashboard/DashboardCategoriesPanel'
 import { DashboardStatCard } from '../../components/dashboard/DashboardStatCard'
 import { EditDashboardCategoryModal } from '../../components/dashboard/EditDashboardCategoryModal'
@@ -9,30 +9,47 @@ import type { AdminDataState } from '../../components/layout/AdminDataStatePanel
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader'
 import {
   dashboardCategorySummaries,
-  dashboardStats,
   pendingVerificationSummaries,
   recentAdminActivities,
 } from '../../mocks/dashboardMockData'
-import type { DashboardCategorySummary } from '../../types/dashboard'
+import { getCachedDashboardSummary, getDashboardSummary } from '../../services/dashboardService'
+import type { DashboardCategorySummary, DashboardStat } from '../../types/dashboard'
 
 export function DashboardPage() {
   // BACKEND INTEGRATION TODO:
-  // Initialize dashboard collections and statistics through dashboardService
-  // after the approved response contracts are available. Components already
-  // render supplied values, and the category total derives from this list.
+  // Pending Verification, Recent Activity, and the per-category worker
+  // breakdown still have no backend endpoint to source real data from.
+  // Only the 4 stat cards above are wired to the real dashboard API.
   const [categories, setCategories] = useState<DashboardCategorySummary[]>(() =>
     dashboardCategorySummaries.map((category) => ({ ...category })),
   )
-  const [dataState, setDataState] = useState<AdminDataState>('ready')
+  const [stats, setStats] = useState<DashboardStat[]>(() => getCachedDashboardSummary() ?? [])
+  const [dataState, setDataState] = useState<AdminDataState>(() =>
+    getCachedDashboardSummary() ? 'ready' : 'loading',
+  )
   const [editingCategory, setEditingCategory] = useState<DashboardCategorySummary | null>(null)
 
-  const resolvedStats = useMemo(
-    () =>
-      dashboardStats.map((stat) =>
-        stat.id === 'categories' ? { ...stat, value: String(categories.length) } : stat,
-      ),
-    [categories.length],
-  )
+  const loadDashboard = useCallback(() => {
+    // Only show the full loading state when there's nothing cached to
+    // display yet - a revisit refreshes silently in the background.
+    if (!getCachedDashboardSummary()) {
+      setDataState('loading')
+    }
+    getDashboardSummary()
+      .then((summary) => {
+        setStats(summary)
+        setDataState('ready')
+      })
+      .catch(() => {
+        if (!getCachedDashboardSummary()) {
+          setDataState('error')
+        }
+      })
+  }, [])
+
+  useEffect(() => {
+    loadDashboard()
+  }, [loadDashboard])
 
   const saveCategory = (updatedCategory: DashboardCategorySummary) => {
     setCategories((current) =>
@@ -47,7 +64,7 @@ export function DashboardPage() {
     return (
       <>
         <AdminPageHeader title="Dashboard" description="Welcome back, Admin" />
-        <AdminDataStatePanel state={dataState} resourceName="dashboard data" onRetry={() => setDataState('ready')} />
+        <AdminDataStatePanel state={dataState} resourceName="dashboard data" onRetry={loadDashboard} />
       </>
     )
   }
@@ -60,7 +77,7 @@ export function DashboardPage() {
       />
       <div className="dashboard-content">
         <section className="dashboard-stats-grid" aria-label="Dashboard summary">
-          {resolvedStats.map((stat) => (
+          {stats.map((stat) => (
             <DashboardStatCard key={stat.id} stat={stat} />
           ))}
         </section>

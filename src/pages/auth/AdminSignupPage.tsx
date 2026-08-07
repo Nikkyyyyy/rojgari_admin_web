@@ -20,7 +20,11 @@ import { OtpInput } from '../../components/auth/OtpInput'
 import { OtpResendControl } from '../../components/auth/OtpResendControl'
 import { PasswordField } from '../../components/auth/PasswordField'
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader'
-import { createAdmin, verifyAdminOtp } from '../../services/adminAuthService'
+import {
+  AdminCreateValidationError,
+  createAdmin,
+  verifyAdminOtp,
+} from '../../services/adminAuthService'
 import type { FormMessageState } from '../../types/auth'
 import {
   validateConfirmation,
@@ -102,7 +106,20 @@ export function AdminSignupPage() {
         text: 'Verification code sent. Check the new admin email.',
       })
     } catch (error) {
-      setMessage({ kind: 'error', text: extractErrorMessage(error) })
+      if (error instanceof AdminCreateValidationError) {
+        const { phone_number: phoneNumberError, email: emailError } = error.fieldErrors
+        if (phoneNumberError || emailError) {
+          setErrors((current) => ({
+            ...current,
+            phoneNumber: phoneNumberError ?? current.phoneNumber,
+            email: emailError ?? current.email,
+          }))
+        } else {
+          setMessage({ kind: 'error', text: error.message })
+        }
+      } else {
+        setMessage({ kind: 'error', text: extractErrorMessage(error) })
+      }
     } finally {
       setIsSubmittingDetails(false)
     }
