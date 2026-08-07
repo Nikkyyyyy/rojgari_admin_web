@@ -118,10 +118,11 @@
   padding-left: 1.25rem;
 }
 
-.categories-table th:nth-child(2) { width: 15%; }
-.categories-table th:nth-child(3) { width: 7.5rem; }
-.categories-table th:nth-child(4) { width: 30%; }
-.categories-table th:nth-child(5) { width: 10rem; }
+.categories-table th:nth-child(2) { width: 15%; }   /* Category */
+.categories-table th:nth-child(3) { width: 7.5rem; } /* Icon */
+.categories-table th:nth-child(4) { width: 5rem; }   /* Order */
+.categories-table th:nth-child(5) { width: 30%; }    /* Description */
+.categories-table th:nth-child(6) { width: 10rem; }  /* Total Workers */
 .categories-table th:last-child,
 .categories-table td:last-child { width: 8.5rem; text-align: right; }
 
@@ -129,7 +130,7 @@
   background: #fcfbff;
 }
 
-.categories-table td:nth-child(4) {
+.categories-table td:nth-child(5) {
   color: #41405a;
 }
 
@@ -258,6 +259,53 @@
 
 .category-icon-input input {
   width: 100%;
+}
+
+.category-icon-search {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.category-icon-suggestions {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  max-height: 15rem;
+  overflow-y: auto;
+  background: white;
+  border: 1px solid rgba(108, 62, 244, 0.25);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 12px 28px rgba(31, 17, 71, 0.14);
+}
+
+.category-icon-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.45rem 0.55rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.category-icon-suggestion:hover {
+  background: #f3efff;
+}
+
+.category-icon-suggestion .category-material-icon {
+  color: var(--color-primary);
+  font-size: 1.25rem;
 }
 
 .category-icon-preview {

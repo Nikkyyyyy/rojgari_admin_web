@@ -43,6 +43,7 @@ export function CategoryList({ categories, startIndex, onEdit, onDelete }: Categ
               <th scope="col">#</th>
               <th scope="col">Category</th>
               <th scope="col">Icon</th>
+              <th scope="col">Order</th>
               <th scope="col">Description</th>
               <th scope="col">Total Workers</th>
               <th scope="col">Actions</th>
@@ -54,6 +55,7 @@ export function CategoryList({ categories, startIndex, onEdit, onDelete }: Categ
                 <td>{startIndex + index + 1}</td>
                 <td><strong>{category.name}</strong></td>
                 <td><span className={`category-icon category-icon--${(startIndex + index) % 10}`}><CategoryIcon iconKey={category.iconName} /></span></td>
+                <td>{category.displayOrder}</td>
                 <td>{category.description}</td>
                 <td>{category.workerCount}</td>
                 <td><CategoryActions category={category} onEdit={onEdit} onDelete={onDelete} /></td>
@@ -76,6 +78,7 @@ export function CategoryList({ categories, startIndex, onEdit, onDelete }: Categ
             <p>{category.description}</p>
             <dl>
               <div><dt>Total Workers</dt><dd>{category.workerCount}</dd></div>
+              <div><dt>Order</dt><dd>{category.displayOrder}</dd></div>
               <div><dt>Icon Key</dt><dd>{category.iconName}</dd></div>
             </dl>
             <CategoryActions category={category} onEdit={onEdit} onDelete={onDelete} />

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MdAdd } from 'react-icons/md'
 import { BookingPagination } from '../../components/bookings/BookingPagination'
 import { CategoryFormModal } from '../../components/categories/CategoryFormModal'
@@ -8,7 +8,7 @@ import { DeleteCategoryDialog } from '../../components/categories/DeleteCategory
 import { AdminDataStatePanel } from '../../components/layout/AdminDataStatePanel'
 import type { AdminDataState } from '../../components/layout/AdminDataStatePanel'
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader'
-import { categoriesMockData } from '../../mocks/categoriesMockData'
+import { createCategory, deleteCategory, getCategories, updateCategory } from '../../services/categoryService'
 import type { CategoryFormValues, ServiceCategory } from '../../types/category'
 import '../../styles/categories.css'
 
@@ -16,13 +16,55 @@ const pageSize = 10
 
 export function CategoriesPage() {
   const panelRef = useRef<HTMLElement>(null)
-  const [categories, setCategories] = useState<ServiceCategory[]>(() => [...categoriesMockData])
+  const [categories, setCategories] = useState<ServiceCategory[]>([])
   const [search, setSearch] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingCategory, setEditingCategory] = useState<ServiceCategory | null>(null)
   const [deletingCategory, setDeletingCategory] = useState<ServiceCategory | null>(null)
-  const [dataState, setDataState] = useState<AdminDataState>('ready')
+  const [dataState, setDataState] = useState<AdminDataState>('loading')
+  const [isSaving, setIsSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+
+  // `silent` reloads (after a create/update/delete) refresh the list without
+  // flipping the whole panel back to the loading state. This deliberately does
+  // not set 'loading' itself — the initial state is already 'loading', and the
+  // retry handler sets it — so it never calls setState synchronously inside the
+  // mount effect below.
+  const loadCategories = useCallback(async (silent = false) => {
+    try {
+      const list = await getCategories()
+      setCategories(list)
+      if (!silent) setDataState('ready')
+    } catch {
+      if (!silent) setDataState('error')
+    }
+  }, [])
+
+  const retryLoad = () => {
+    setDataState('loading')
+    void loadCategories()
+  }
+
+  // Initial load. setState lives inside the promise callbacks (not the effect
+  // body) so it doesn't fire synchronously on mount.
+  useEffect(() => {
+    let active = true
+    getCategories()
+      .then((list) => {
+        if (!active) return
+        setCategories(list)
+        setDataState('ready')
+      })
+      .catch(() => {
+        if (active) setDataState('error')
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const filteredCategories = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase()
@@ -32,36 +74,75 @@ export function CategoriesPage() {
     })
   }, [categories, search])
 
+  // New categories default to the end of the list.
+  const nextDisplayOrder = useMemo(
+    () => categories.reduce((max, category) => Math.max(max, category.displayOrder), -1) + 1,
+    [categories],
+  )
+
   const totalPages = Math.max(1, Math.ceil(filteredCategories.length / pageSize))
   const visiblePage = Math.min(currentPage, totalPages)
   const startIndex = (visiblePage - 1) * pageSize
   const visibleCategories = filteredCategories.slice(startIndex, startIndex + pageSize)
 
   const openAddModal = () => {
+    setSaveError(null)
     setEditingCategory(null)
     setIsFormOpen(true)
   }
 
   const openEditModal = (category: ServiceCategory) => {
+    setSaveError(null)
     setEditingCategory(category)
     setIsFormOpen(true)
   }
 
-  const saveCategory = (values: CategoryFormValues) => {
-    if (editingCategory) {
-      setCategories((current) => current.map((category) => category.id === editingCategory.id ? { ...category, ...values } : category))
-    } else {
-      setCategories((current) => [{ id: `cat-${Date.now()}`, workerCount: 0, ...values }, ...current])
-      setCurrentPage(1)
-    }
+  const closeForm = () => {
+    if (isSaving) return
     setIsFormOpen(false)
     setEditingCategory(null)
+    setSaveError(null)
   }
 
-  const deleteCategory = () => {
-    if (!deletingCategory) return
-    setCategories((current) => current.filter((category) => category.id !== deletingCategory.id))
+  const saveCategory = async (values: CategoryFormValues) => {
+    setIsSaving(true)
+    setSaveError(null)
+    try {
+      if (editingCategory) {
+        await updateCategory(editingCategory.id, values)
+      } else {
+        await createCategory(values)
+        setCurrentPage(1)
+      }
+      await loadCategories(true)
+      setIsFormOpen(false)
+      setEditingCategory(null)
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Something went wrong. Please try again.')
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const closeDeleteDialog = () => {
+    if (isDeleting) return
     setDeletingCategory(null)
+    setDeleteError(null)
+  }
+
+  const confirmDelete = async () => {
+    if (!deletingCategory) return
+    setIsDeleting(true)
+    setDeleteError(null)
+    try {
+      await deleteCategory(deletingCategory.id)
+      await loadCategories(true)
+      setDeletingCategory(null)
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Unable to delete this category.')
+    } finally {
+      setIsDeleting(false)
+    }
   }
 
   const changePage = (page: number) => {
@@ -73,7 +154,7 @@ export function CategoriesPage() {
     return (
       <>
         <AdminPageHeader title="Categories" description="Manage all service categories available in the app." />
-        <AdminDataStatePanel state={dataState} resourceName="categories" onRetry={() => setDataState('ready')} />
+        <AdminDataStatePanel state={dataState} resourceName="categories" onRetry={retryLoad} />
       </>
     )
   }
@@ -109,11 +190,22 @@ export function CategoriesPage() {
       {isFormOpen && (
         <CategoryFormModal
           category={editingCategory}
-          onClose={() => { setIsFormOpen(false); setEditingCategory(null) }}
+          defaultDisplayOrder={nextDisplayOrder}
+          isSubmitting={isSaving}
+          submitError={saveError}
+          onClose={closeForm}
           onSubmit={saveCategory}
         />
       )}
-      {deletingCategory && <DeleteCategoryDialog category={deletingCategory} onClose={() => setDeletingCategory(null)} onConfirm={deleteCategory} />}
+      {deletingCategory && (
+        <DeleteCategoryDialog
+          category={deletingCategory}
+          isDeleting={isDeleting}
+          errorMessage={deleteError}
+          onClose={closeDeleteDialog}
+          onConfirm={confirmDelete}
+        />
+      )}
     </div>
   )
 }

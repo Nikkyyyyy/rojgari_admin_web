@@ -24,6 +24,7 @@ import {
   getVerificationApplicationDetails,
   getVerificationApplications,
   rejectVerificationApplication,
+  requestVerificationResubmission,
 } from '../../services/verificationService'
 import type { FormMessageState } from '../../types/auth'
 import type {
@@ -297,13 +298,32 @@ export function WorkerVerificationPage() {
     }
 
     if (decision === 'resubmission') {
-      // BACKEND INTEGRATION TODO:
-      // Confirm the backend status contract for resubmission before integration.
-      applyLocalDecisionResult('pending', 'resubmission_requested', true)
-      setDecision(null)
-      setNote('')
-      setNoteError('')
-      setMessage({ kind: 'success', text: 'Resubmission requested in frontend preview only.' })
+      setIsSubmittingDecision(true)
+      try {
+        await requestVerificationResubmission({
+          applicationId: selectedApplicationDetail.id,
+          decision: 'resubmission',
+          note: note.trim() || undefined,
+        })
+        applyLocalDecisionResult('pending', 'resubmission_requested', true)
+        setDecision(null)
+        setNote('')
+        setNoteError('')
+        setDecisionError(null)
+        setMessage({
+          kind: 'success',
+          text: `Resubmission requested from ${selectedApplicationDetail.name}.`,
+        })
+      } catch (error) {
+        setDecisionError(
+          extractErrorMessage(
+            error,
+            `Could not request resubmission from ${selectedApplicationDetail.name}. Please try again.`,
+          ),
+        )
+      } finally {
+        setIsSubmittingDecision(false)
+      }
       return
     }
 

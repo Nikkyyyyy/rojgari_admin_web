@@ -297,11 +297,18 @@ export async function rejectVerificationApplication(
   return response.data
 }
 
+// The backend only returns a confirmation message, not the updated worker
+// record, so callers must update their own local status after a
+// successful call. On success the worker is moved back to "pending" with a
+// resubmission_requested history entry.
 export async function requestVerificationResubmission(
-  _input: VerificationDecisionInput,
-): Promise<WorkerVerificationApplication> {
-  void _input
-  throw new VerificationServiceNotImplementedError('Verification document resubmission')
+  input: VerificationDecisionInput,
+): Promise<{ message: string }> {
+  const response = await axiosClient.post<{ message: string }>(
+    `workers/${input.applicationId}/request-resubmission/`,
+    { note: input.note ?? '' },
+  )
+  return response.data
 }
 
 export async function getVerificationHistory(
