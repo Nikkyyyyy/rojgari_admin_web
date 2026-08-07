@@ -124,6 +124,30 @@
   box-shadow: var(--shadow-sm);
 }
 
+/* On the dashboard the pending list should fill its panel edge-to-edge
+   rather than sit inside as its own nested card, so drop the inner
+   container's border, radius and shadow (kept for the standalone
+   worker-verification page, which doesn't use .verification-panel). */
+.verification-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.verification-panel .verification-list-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Keep the count + page numbers pinned to the bottom of the panel even
+   when the list is short, so it lines up with the panel edge. */
+.verification-panel .verification-list-panel__footer {
+  margin-top: auto;
+}
+
 .dashboard-panel__header {
   display: flex;
   min-height: 3.5rem;
