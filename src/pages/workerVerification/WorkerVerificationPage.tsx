@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FormMessage } from '../../components/auth/FormMessage'
 import { AdminDataStatePanel } from '../../components/layout/AdminDataStatePanel'
 import type { AdminDataState } from '../../components/layout/AdminDataStatePanel'
@@ -17,10 +17,14 @@ import { WorkerVerificationHeader } from '../../components/verification/WorkerVe
 import {
   verificationInitialFilters,
   verificationPagination,
-  verificationSkillOptions,
-  verificationTabCounts,
-  workerVerificationMockApplications,
 } from '../../mocks/workerVerificationMockData'
+import { extractErrorMessage } from '../../api/extractErrorMessage'
+import {
+  approveVerificationApplication,
+  getVerificationApplicationDetails,
+  getVerificationApplications,
+  rejectVerificationApplication,
+} from '../../services/verificationService'
 import type { FormMessageState } from '../../types/auth'
 import type {
   VerificationDecisionKind,
@@ -34,15 +38,6 @@ import type {
 } from '../../types/verification'
 import { matchesVerificationTab } from '../../utils/verificationStatus'
 
-function cloneMockApplications() {
-  return workerVerificationMockApplications.map((application) => ({
-    ...application,
-    skills: [...application.skills],
-    documents: application.documents.map((document) => ({ ...document })),
-    history: application.history.map((entry) => ({ ...entry })),
-  }))
-}
-
 function countActiveFilters(filters: VerificationFilters) {
   return Number(filters.skill !== 'all') +
     Number(filters.sortOrder !== 'newest') +
@@ -50,19 +45,18 @@ function countActiveFilters(filters: VerificationFilters) {
 }
 
 export function WorkerVerificationPage() {
-  const [applications, setApplications] = useState<WorkerVerificationApplication[]>(
-    cloneMockApplications,
-  )
-  const [tabCounts, setTabCounts] = useState<VerificationTabCounts>({
-    ...verificationTabCounts,
-  })
+  const [applications, setApplications] = useState<WorkerVerificationApplication[]>([])
+  const [dataState, setDataState] = useState<AdminDataState>('loading')
   const [activeTab, setActiveTab] = useState<VerificationTab>('pending')
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState<VerificationFilters>({
     ...verificationInitialFilters,
   })
   const [currentPage, setCurrentPage] = useState(1)
-  const [selectedApplicationId, setSelectedApplicationId] = useState('verification-mock-001')
+  const [selectedApplicationId, setSelectedApplicationId] = useState('')
+  const [selectedApplicationDetail, setSelectedApplicationDetail] =
+    useState<WorkerVerificationApplication | null>(null)
+  const [isDetailLoading, setIsDetailLoading] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [previewDocument, setPreviewDocument] = useState<VerificationDocument | null>(null)
   const [previewWorkerPhoto, setPreviewWorkerPhoto] = useState<WorkerVerificationApplication | null>(null)
@@ -70,8 +64,46 @@ export function WorkerVerificationPage() {
   const [note, setNote] = useState('')
   const [noteError, setNoteError] = useState('')
   const [message, setMessage] = useState<FormMessageState | null>(null)
-  const [dataState, setDataState] = useState<AdminDataState>('ready')
+  const [isSubmittingDecision, setIsSubmittingDecision] = useState(false)
+  const [decisionError, setDecisionError] = useState<string | null>(null)
   const detailPanelRef = useRef<HTMLElement>(null)
+
+  const loadApplications = useCallback(() => {
+    setDataState('loading')
+    getVerificationApplications({})
+      .then((results) => {
+        setApplications(results)
+        setDataState('ready')
+      })
+      .catch(() => {
+        setDataState('error')
+      })
+  }, [])
+
+  useEffect(() => {
+    loadApplications()
+  }, [loadApplications])
+
+  // Sourced from GET /api/admin/workers/ (all_workers), which returns every
+  // worker regardless of status - counts and "All" are now genuinely
+  // accurate, not a pending+verified approximation.
+  const tabCounts: VerificationTabCounts = useMemo(
+    () => ({
+      pending: applications.filter((application) => application.status === 'pending').length,
+      verified: applications.filter((application) => application.status === 'verified').length,
+      rejected: applications.filter((application) => application.status === 'rejected').length,
+      all: applications.length,
+    }),
+    [applications],
+  )
+
+  const skillOptions = useMemo(
+    () =>
+      Array.from(new Set(applications.map((application) => application.primarySkill))).sort(
+        (left, right) => left.localeCompare(right),
+      ),
+    [applications],
+  )
 
   const filteredApplications = useMemo(() => {
     const normalizedSearch = search.trim().replace(/\s+/g, ' ').toLowerCase()
@@ -110,14 +142,35 @@ export function WorkerVerificationPage() {
     (safeCurrentPage - 1) * verificationPagination.pageSize,
     safeCurrentPage * verificationPagination.pageSize,
   )
-  const selectedApplication =
-    visibleApplications.find((application) => application.id === selectedApplicationId) ??
-    visibleApplications[0] ??
-    null
+
+  const loadDetail = useCallback((applicationId: string) => {
+    setSelectedApplicationId(applicationId)
+    setSelectedApplicationDetail(null)
+    setIsDetailLoading(true)
+    getVerificationApplicationDetails(applicationId)
+      .then((detail) => {
+        setSelectedApplicationDetail(detail)
+      })
+      .catch(() => {
+        setSelectedApplicationDetail(null)
+      })
+      .finally(() => {
+        setIsDetailLoading(false)
+      })
+  }, [])
+
+  // Auto-select the first visible application once the list loads, same
+  // as the previous mock-driven behavior, instead of starting with a
+  // fixed mock ID that would never match real data.
+  useEffect(() => {
+    if (selectedApplicationId || visibleApplications.length === 0) return
+    loadDetail(visibleApplications[0].id)
+  }, [selectedApplicationId, visibleApplications, loadDetail])
 
   const resetListPosition = () => {
     setCurrentPage(1)
     setSelectedApplicationId('')
+    setSelectedApplicationDetail(null)
     setMessage(null)
   }
 
@@ -135,15 +188,20 @@ export function WorkerVerificationPage() {
     const nextPage = Math.min(Math.max(page, 1), totalPages)
     const nextApplication = filteredApplications[(nextPage - 1) * verificationPagination.pageSize]
     setCurrentPage(nextPage)
-    setSelectedApplicationId(nextApplication?.id ?? '')
     setMessage(null)
+    if (nextApplication) {
+      loadDetail(nextApplication.id)
+    } else {
+      setSelectedApplicationId('')
+      setSelectedApplicationDetail(null)
+    }
   }
 
   const handleSelect = (application: WorkerVerificationApplication) => {
-    setSelectedApplicationId(application.id)
     setNote('')
     setNoteError('')
     setMessage(null)
+    loadDetail(application.id)
     if (window.matchMedia('(max-width: 900px)').matches) {
       requestAnimationFrame(() => detailPanelRef.current?.scrollIntoView({ behavior: 'smooth' }))
     }
@@ -160,45 +218,16 @@ export function WorkerVerificationPage() {
       return
     }
     setNoteError('')
+    setDecisionError(null)
     setDecision(nextDecision)
   }
 
-  const confirmDecision = () => {
-    if (!decision || !selectedApplication) return
-
-    let nextStatus: VerificationStatus
-    let historyAction: VerificationHistoryAction
-    let nextResubmissionRequested: boolean
-    let successText: string
-
-    if (decision === 'approve') {
-      // BACKEND INTEGRATION TODO:
-      // Submit approval through verificationService. The backend must validate
-      // admin permission, required documents and current application state,
-      // then update status transactionally and record the authoritative audit event.
-      nextStatus = 'verified'
-      historyAction = 'approved'
-      nextResubmissionRequested = false
-      successText = 'Worker approved in frontend preview only.'
-    } else if (decision === 'reject') {
-      // BACKEND INTEGRATION TODO:
-      // Submit rejection through verificationService. The backend must validate
-      // permission and eligibility, require the reason, update transactionally,
-      // record the audit event and handle conflicts with another admin action.
-      nextStatus = 'rejected'
-      historyAction = 'rejected'
-      nextResubmissionRequested = false
-      successText = 'Worker verification marked as rejected in frontend preview only.'
-    } else {
-      // BACKEND INTEGRATION TODO:
-      // Confirm the backend status contract for resubmission before integration.
-      // Store the reason and document corrections server-side, record an audit
-      // event and notify the worker using only an approved backend workflow.
-      nextStatus = 'pending'
-      historyAction = 'resubmission_requested'
-      nextResubmissionRequested = true
-      successText = 'Resubmission requested in frontend preview only.'
-    }
+  const applyLocalDecisionResult = (
+    nextStatus: VerificationStatus,
+    historyAction: VerificationHistoryAction,
+    nextResubmissionRequested: boolean,
+  ) => {
+    if (!selectedApplicationDetail) return
 
     const historyEntry = {
       id: `frontend-history-${Date.now()}`,
@@ -208,40 +237,103 @@ export function WorkerVerificationPage() {
       timeLabel: 'Just now',
     }
 
+    const updatedDetail: WorkerVerificationApplication = {
+      ...selectedApplicationDetail,
+      status: nextStatus,
+      resubmissionRequested: nextResubmissionRequested,
+      history: [...selectedApplicationDetail.history, historyEntry],
+    }
+
+    setSelectedApplicationDetail(updatedDetail)
     setApplications((current) =>
       current.map((application) =>
-        application.id === selectedApplication.id
-          ? {
-              ...application,
-              status: nextStatus,
-              resubmissionRequested: nextResubmissionRequested,
-              history: [...application.history, historyEntry],
-            }
+        application.id === selectedApplicationDetail.id
+          ? { ...application, status: nextStatus, resubmissionRequested: nextResubmissionRequested }
           : application,
       ),
     )
+  }
 
-    if (nextStatus !== selectedApplication.status) {
-      setTabCounts((current) => ({
-        ...current,
-        [selectedApplication.status]: Math.max(0, current[selectedApplication.status] - 1),
-        [nextStatus]: current[nextStatus] + 1,
-      }))
-      setCurrentPage(1)
-      setSelectedApplicationId('')
+  const confirmDecision = async () => {
+    if (!decision || !selectedApplicationDetail) return
+
+    if (decision === 'approve') {
+      // BACKEND INTEGRATION TODO:
+      // POST /api/admin/workers/{id}/approve/ currently has no return
+      // statement on its success path in the Django view, so this will
+      // throw a 500 even for a legitimately approvable worker until that's
+      // fixed. Wired against the intended contract so it works the moment
+      // the backend does.
+      setIsSubmittingDecision(true)
+      try {
+        await approveVerificationApplication({
+          applicationId: selectedApplicationDetail.id,
+          decision: 'approve',
+          note: note.trim() || undefined,
+        })
+        applyLocalDecisionResult('verified', 'approved', false)
+        setDecision(null)
+        setNote('')
+        setNoteError('')
+        setDecisionError(null)
+        setMessage({
+          kind: 'success',
+          text: `${selectedApplicationDetail.name} has been approved and verified.`,
+        })
+      } catch (error) {
+        setDecisionError(
+          extractErrorMessage(
+            error,
+            `Could not approve ${selectedApplicationDetail.name}. Please try again.`,
+          ),
+        )
+      } finally {
+        setIsSubmittingDecision(false)
+      }
+      return
     }
 
-    setDecision(null)
-    setNote('')
-    setNoteError('')
-    setMessage({ kind: 'success', text: successText })
+    if (decision === 'resubmission') {
+      // BACKEND INTEGRATION TODO:
+      // Confirm the backend status contract for resubmission before integration.
+      applyLocalDecisionResult('pending', 'resubmission_requested', true)
+      setDecision(null)
+      setNote('')
+      setNoteError('')
+      setMessage({ kind: 'success', text: 'Resubmission requested in frontend preview only.' })
+      return
+    }
+
+    setIsSubmittingDecision(true)
+    try {
+      await rejectVerificationApplication({
+        applicationId: selectedApplicationDetail.id,
+        decision: 'reject',
+        note: note.trim() || undefined,
+      })
+      applyLocalDecisionResult('rejected', 'rejected', false)
+      setDecision(null)
+      setNote('')
+      setNoteError('')
+      setDecisionError(null)
+      setMessage({ kind: 'success', text: 'Worker rejected.' })
+    } catch (error) {
+      setDecisionError(
+        extractErrorMessage(
+          error,
+          `Could not reject ${selectedApplicationDetail.name}. Please try again.`,
+        ),
+      )
+    } finally {
+      setIsSubmittingDecision(false)
+    }
   }
 
   if (dataState !== 'ready') {
     return (
       <>
         <AdminPageHeader title="Worker Verification" description="Review and verify workers who have submitted their documents." />
-        <AdminDataStatePanel state={dataState} resourceName="verification applications" onRetry={() => setDataState('ready')} />
+        <AdminDataStatePanel state={dataState} resourceName="verification applications" onRetry={loadApplications} />
       </>
     )
   }
@@ -269,7 +361,7 @@ export function WorkerVerificationPage() {
         <div className="worker-verification-layout">
           <VerificationApplicationList
             applications={visibleApplications}
-            selectedApplicationId={selectedApplication?.id}
+            selectedApplicationId={selectedApplicationId}
             currentPage={safeCurrentPage}
             totalPages={totalPages}
             totalFilteredResults={filteredApplications.length}
@@ -277,25 +369,29 @@ export function WorkerVerificationPage() {
             onPageChange={handlePageChange}
           />
 
-          {selectedApplication ? (
+          {isDetailLoading ? (
+            <section className="verification-detail-panel" role="status">
+              <strong>Loading worker details…</strong>
+            </section>
+          ) : selectedApplicationDetail ? (
             <section ref={detailPanelRef} className="verification-detail-panel" aria-live="polite">
               <WorkerVerificationHeader
-                application={selectedApplication}
-                onPreviewPhoto={() => setPreviewWorkerPhoto(selectedApplication)}
+                application={selectedApplicationDetail}
+                onPreviewPhoto={() => setPreviewWorkerPhoto(selectedApplicationDetail)}
               />
               <div className="verification-detail-grid">
-                <WorkerInformationCard application={selectedApplication} />
+                <WorkerInformationCard application={selectedApplicationDetail} />
                 <WorkerDocumentsCard
-                  documents={selectedApplication.documents}
+                  documents={selectedApplicationDetail.documents}
                   onView={setPreviewDocument}
                 />
               </div>
-              <VerificationHistoryCard entries={selectedApplication.history} />
+              <VerificationHistoryCard entries={selectedApplicationDetail.history} />
               <VerificationActionSection
                 note={note}
                 noteError={noteError}
-                status={selectedApplication.status}
-                resubmissionRequested={selectedApplication.resubmissionRequested}
+                status={selectedApplicationDetail.status}
+                resubmissionRequested={selectedApplicationDetail.resubmissionRequested}
                 onNoteChange={(value) => {
                   setNote(value)
                   setNoteError('')
@@ -315,7 +411,7 @@ export function WorkerVerificationPage() {
       {filtersOpen && (
         <VerificationFilterPanel
           filters={filters}
-          skills={verificationSkillOptions}
+          skills={skillOptions}
           onApply={(nextFilters) => {
             setFilters(nextFilters)
             setFiltersOpen(false)
@@ -330,10 +426,10 @@ export function WorkerVerificationPage() {
         />
       )}
 
-      {previewDocument && selectedApplication && (
+      {previewDocument && selectedApplicationDetail && (
         <DocumentPreviewModal
           document={previewDocument}
-          workerName={selectedApplication.name}
+          workerName={selectedApplicationDetail.name}
           onClose={() => setPreviewDocument(null)}
         />
       )}
@@ -345,12 +441,17 @@ export function WorkerVerificationPage() {
         />
       )}
 
-      {decision && selectedApplication && (
+      {decision && selectedApplicationDetail && (
         <VerificationDecisionDialog
           decision={decision}
-          workerName={selectedApplication.name}
+          workerName={selectedApplicationDetail.name}
           note={note}
-          onCancel={() => setDecision(null)}
+          isProcessing={isSubmittingDecision}
+          errorMessage={decisionError}
+          onCancel={() => {
+            setDecision(null)
+            setDecisionError(null)
+          }}
           onConfirm={confirmDecision}
         />
       )}

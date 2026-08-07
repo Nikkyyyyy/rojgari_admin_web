@@ -18,6 +18,7 @@ export interface VerificationDocument {
   filename: string
   type: VerificationDocumentType
   previewVariant: 'citizenship-front' | 'citizenship-back' | 'experience-certificate'
+  url?: string
 }
 
 export interface VerificationHistoryEntry {

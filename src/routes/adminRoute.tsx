@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { AdminDataStatePanel } from '../components/layout/AdminDataStatePanel'
 import { useAdminAuth } from '../hooks/useAdminAuth'
 
 export function AdminRoute() {
@@ -6,7 +7,7 @@ export function AdminRoute() {
   const location = useLocation()
 
   if (isInitializing) {
-    return null
+    return <AdminDataStatePanel state="loading" resourceName="your session" />
   }
 
   if (!isAuthenticated) {

@@ -1,6 +1,9 @@
 import { isAxiosError } from 'axios'
 
-export function extractErrorMessage(error: unknown): string {
+export function extractErrorMessage(
+  error: unknown,
+  fallbackMessage = 'Something went wrong. Please try again.',
+): string {
   if (isAxiosError(error)) {
     const data = error.response?.data as Record<string, unknown> | undefined
     if (data) {
@@ -15,5 +18,5 @@ export function extractErrorMessage(error: unknown): string {
       }
     }
   }
-  return 'Something went wrong. Please try again.'
+  return fallbackMessage
 }

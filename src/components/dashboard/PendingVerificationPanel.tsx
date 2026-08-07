@@ -1,12 +1,25 @@
-import { MdDescription } from 'react-icons/md'
+import { useMemo, useState } from 'react'
+import { MdChevronRight } from 'react-icons/md'
 import { Link } from 'react-router-dom'
+import { VerificationPagination } from '../verification/VerificationPagination'
 import type { PendingVerificationSummary } from '../../types/dashboard'
 
 interface PendingVerificationPanelProps {
   workers: PendingVerificationSummary[]
 }
 
+const pageSize = 5
+
 export function PendingVerificationPanel({ workers }: PendingVerificationPanelProps) {
+  const [currentPage, setCurrentPage] = useState(1)
+
+  const totalPages = Math.max(1, Math.ceil(workers.length / pageSize))
+  const safeCurrentPage = Math.min(currentPage, totalPages)
+  const visibleWorkers = useMemo(
+    () => workers.slice((safeCurrentPage - 1) * pageSize, safeCurrentPage * pageSize),
+    [workers, safeCurrentPage],
+  )
+
   return (
     <section className="dashboard-panel verification-panel" aria-labelledby="pending-verification-title">
       <header className="dashboard-panel__header">
@@ -16,56 +29,48 @@ export function PendingVerificationPanel({ workers }: PendingVerificationPanelPr
         </Link>
       </header>
 
-      <div
-        className="dashboard-table-scroll"
-        role="region"
-        aria-label="Pending worker verification table"
-        tabIndex={0}
-      >
-        <table className="dashboard-table verification-table">
-          <thead>
-            <tr>
-              <th scope="col">Worker</th>
-              <th scope="col">Skill</th>
-              <th scope="col">Submitted On</th>
-              <th scope="col">Documents</th>
-              <th scope="col">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {workers.map((worker, index) => (
-              <tr key={`${worker.name}-${worker.submittedOn}`}>
-                <td>
-                  <div className="dashboard-worker">
-                    <span className={`dashboard-worker__avatar dashboard-worker__avatar--${(index % 5) + 1}`} aria-hidden="true">
-                      {worker.initials}
-                    </span>
-                    <strong>{worker.name}</strong>
-                  </div>
-                </td>
-                <td>{worker.skill}</td>
-                <td>{worker.submittedOn}</td>
-                <td>
-                  <span className="dashboard-document-count">
-                    <MdDescription aria-hidden="true" />
-                    {worker.documentCount}
-                  </span>
-                </td>
-                <td>
-                  <Link
-                    to="/worker-verification"
-                    className="dashboard-outline-action"
-                    aria-label={`Verify ${worker.name}`}
+      <section className="verification-list-panel" aria-label="Pending worker verification list">
+        {visibleWorkers.length > 0 ? (
+          <ul className="verification-application-list">
+            {visibleWorkers.map((worker, index) => (
+              <li key={`${worker.name}-${worker.submittedOn}`}>
+                <Link
+                  to="/worker-verification"
+                  className="verification-list-item"
+                  aria-label={`Review ${worker.name}'s verification application`}
+                >
+                  <span
+                    className={`dashboard-worker__avatar dashboard-worker__avatar--${(index % 5) + 1}`}
+                    aria-hidden="true"
                   >
-                    Verify
-                  </Link>
-                </td>
-              </tr>
+                    {worker.initials}
+                  </span>
+                  <span className="verification-list-item__identity">
+                    <strong>{worker.name}</strong>
+                    <span>{worker.skill}</span>
+                    <small>Submitted: {worker.submittedOn}</small>
+                  </span>
+                  <MdChevronRight className="verification-list-item__arrow" aria-hidden="true" />
+                </Link>
+              </li>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </ul>
+        ) : (
+          <div className="verification-list-empty" role="status">
+            <strong>No pending applications</strong>
+            <span>New worker submissions will appear here.</span>
+          </div>
+        )}
+
+        <footer className="verification-list-panel__footer">
+          <span>{workers.length} pending applications</span>
+          <VerificationPagination
+            currentPage={safeCurrentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+          />
+        </footer>
+      </section>
     </section>
   )
 }
-

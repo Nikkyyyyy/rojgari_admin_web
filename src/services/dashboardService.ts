@@ -110,8 +110,48 @@ export async function getDashboardSummary(): Promise<DashboardStat[]> {
   return summary
 }
 
+interface PendingWorkerApiItem {
+  id: number
+  full_name: string
+  phone_number: string
+  email: string
+  profile_photo: string | null
+  skills: string[]
+  submitted_on: string
+  status: string
+}
+
+function computeInitials(fullName: string): string {
+  return fullName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('')
+}
+
+let cachedPendingVerificationSummary: PendingVerificationSummary[] | null = null
+
+export function getCachedPendingVerificationSummary(): PendingVerificationSummary[] | null {
+  return cachedPendingVerificationSummary
+}
+
 export async function getPendingVerificationSummary(): Promise<PendingVerificationSummary[]> {
-  throw new DashboardServiceNotImplementedError('Pending verification summary')
+  const response = await axiosClient.get<PendingWorkerApiItem[]>('workers/pending/')
+
+  const summary = response.data.map((worker) => ({
+    name: worker.full_name,
+    initials: computeInitials(worker.full_name),
+    skill: worker.skills[0] ?? '',
+    submittedOn: new Date(worker.submitted_on).toLocaleDateString('en-US', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }),
+  }))
+
+  cachedPendingVerificationSummary = summary
+  return summary
 }
 
 export async function getRecentAdminActivity(): Promise<RecentActivity[]> {

@@ -9,47 +9,80 @@ import type { AdminDataState } from '../../components/layout/AdminDataStatePanel
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader'
 import {
   dashboardCategorySummaries,
-  pendingVerificationSummaries,
   recentAdminActivities,
 } from '../../mocks/dashboardMockData'
-import { getCachedDashboardSummary, getDashboardSummary } from '../../services/dashboardService'
-import type { DashboardCategorySummary, DashboardStat } from '../../types/dashboard'
+import {
+  getCachedDashboardSummary,
+  getCachedPendingVerificationSummary,
+  getDashboardSummary,
+  getPendingVerificationSummary,
+} from '../../services/dashboardService'
+import type {
+  DashboardCategorySummary,
+  DashboardStat,
+  PendingVerificationSummary,
+} from '../../types/dashboard'
 
 export function DashboardPage() {
   // BACKEND INTEGRATION TODO:
-  // Pending Verification, Recent Activity, and the per-category worker
-  // breakdown still have no backend endpoint to source real data from.
-  // Only the 4 stat cards above are wired to the real dashboard API.
+  // Recent Activity and the per-category worker breakdown still have no
+  // backend endpoint to source real data from.
   const [categories, setCategories] = useState<DashboardCategorySummary[]>(() =>
     dashboardCategorySummaries.map((category) => ({ ...category })),
   )
-  const [stats, setStats] = useState<DashboardStat[]>(() => getCachedDashboardSummary() ?? [])
-  const [dataState, setDataState] = useState<AdminDataState>(() =>
-    getCachedDashboardSummary() ? 'ready' : 'loading',
-  )
   const [editingCategory, setEditingCategory] = useState<DashboardCategorySummary | null>(null)
 
-  const loadDashboard = useCallback(() => {
-    // Only show the full loading state when there's nothing cached to
-    // display yet - a revisit refreshes silently in the background.
+  // Stats and pending workers are fetched and rendered independently, not
+  // bundled behind one Promise.all - a slow one no longer holds up the
+  // other, and each section shows its own result the moment it's ready.
+  const [stats, setStats] = useState<DashboardStat[]>(() => getCachedDashboardSummary() ?? [])
+  const [statsState, setStatsState] = useState<AdminDataState>(() =>
+    getCachedDashboardSummary() ? 'ready' : 'loading',
+  )
+
+  const loadStats = useCallback(() => {
     if (!getCachedDashboardSummary()) {
-      setDataState('loading')
+      setStatsState('loading')
     }
     getDashboardSummary()
       .then((summary) => {
         setStats(summary)
-        setDataState('ready')
+        setStatsState('ready')
       })
       .catch(() => {
         if (!getCachedDashboardSummary()) {
-          setDataState('error')
+          setStatsState('error')
+        }
+      })
+  }, [])
+
+  const [pendingWorkers, setPendingWorkers] = useState<PendingVerificationSummary[]>(
+    () => getCachedPendingVerificationSummary() ?? [],
+  )
+  const [pendingState, setPendingState] = useState<AdminDataState>(() =>
+    getCachedPendingVerificationSummary() ? 'ready' : 'loading',
+  )
+
+  const loadPendingWorkers = useCallback(() => {
+    if (!getCachedPendingVerificationSummary()) {
+      setPendingState('loading')
+    }
+    getPendingVerificationSummary()
+      .then((pending) => {
+        setPendingWorkers(pending)
+        setPendingState('ready')
+      })
+      .catch(() => {
+        if (!getCachedPendingVerificationSummary()) {
+          setPendingState('error')
         }
       })
   }, [])
 
   useEffect(() => {
-    loadDashboard()
-  }, [loadDashboard])
+    loadStats()
+    loadPendingWorkers()
+  }, [loadStats, loadPendingWorkers])
 
   const saveCategory = (updatedCategory: DashboardCategorySummary) => {
     setCategories((current) =>
@@ -60,15 +93,6 @@ export function DashboardPage() {
     setEditingCategory(null)
   }
 
-  if (dataState !== 'ready') {
-    return (
-      <>
-        <AdminPageHeader title="Dashboard" description="Welcome back, Admin" />
-        <AdminDataStatePanel state={dataState} resourceName="dashboard data" onRetry={loadDashboard} />
-      </>
-    )
-  }
-
   return (
     <>
       <AdminPageHeader
@@ -76,14 +100,26 @@ export function DashboardPage() {
         description="Welcome back, Admin"
       />
       <div className="dashboard-content">
-        <section className="dashboard-stats-grid" aria-label="Dashboard summary">
-          {stats.map((stat) => (
-            <DashboardStatCard key={stat.id} stat={stat} />
-          ))}
-        </section>
+        {statsState === 'ready' ? (
+          <section className="dashboard-stats-grid" aria-label="Dashboard summary">
+            {stats.map((stat) => (
+              <DashboardStatCard key={stat.id} stat={stat} />
+            ))}
+          </section>
+        ) : (
+          <AdminDataStatePanel state={statsState} resourceName="dashboard summary" onRetry={loadStats} />
+        )}
 
         <div className="dashboard-main-grid">
-          <PendingVerificationPanel workers={pendingVerificationSummaries} />
+          {pendingState === 'ready' ? (
+            <PendingVerificationPanel workers={pendingWorkers} />
+          ) : (
+            <AdminDataStatePanel
+              state={pendingState}
+              resourceName="pending verification list"
+              onRetry={loadPendingWorkers}
+            />
+          )}
           <RecentActivityPanel activities={recentAdminActivities} />
         </div>
 

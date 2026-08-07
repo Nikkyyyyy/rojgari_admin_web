@@ -1,4 +1,5 @@
 import { MdCheck, MdClose, MdRefresh } from 'react-icons/md'
+import { FormMessage } from '../auth/FormMessage'
 import type { VerificationDecisionKind } from '../../types/verification'
 import { AdminModal } from '../layout/AdminModal'
 
@@ -6,6 +7,8 @@ interface VerificationDecisionDialogProps {
   decision: VerificationDecisionKind
   workerName: string
   note: string
+  isProcessing?: boolean
+  errorMessage?: string | null
   onCancel: () => void
   onConfirm: () => void
 }
@@ -43,6 +46,8 @@ export function VerificationDecisionDialog({
   decision,
   workerName,
   note,
+  isProcessing = false,
+  errorMessage,
   onCancel,
   onConfirm,
 }: VerificationDecisionDialogProps) {
@@ -57,16 +62,23 @@ export function VerificationDecisionDialog({
       onClose={onCancel}
       footer={
         <>
-          <button type="button" className="admin-button admin-button--secondary" onClick={onCancel}>
+          <button
+            type="button"
+            className="admin-button admin-button--secondary"
+            onClick={onCancel}
+            disabled={isProcessing}
+          >
             Cancel
           </button>
           <button
             type="button"
             className={`admin-button verification-confirm-button verification-confirm-button--${decision}`}
             onClick={onConfirm}
+            disabled={isProcessing}
+            aria-busy={isProcessing}
           >
             <Icon aria-hidden="true" />
-            {copy.confirmLabel}
+            {isProcessing ? 'Processing…' : copy.confirmLabel}
           </button>
         </>
       }
@@ -79,6 +91,7 @@ export function VerificationDecisionDialog({
             <blockquote>{note.trim()}</blockquote>
           </div>
         )}
+        {errorMessage && <FormMessage message={{ kind: 'error', text: errorMessage }} />}
         <small>This action is a frontend preview and will reset when the page is refreshed.</small>
       </div>
     </AdminModal>

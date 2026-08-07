@@ -39,7 +39,9 @@ export interface PendingVerificationSummary {
   initials: string
   skill: string
   submittedOn: string
-  documentCount: number
+  // Not available from the pending-workers list endpoint - only shown
+  // when a real count is known, rather than showing a fabricated 0.
+  documentCount?: number
 }
 
 export interface RecentActivity {
