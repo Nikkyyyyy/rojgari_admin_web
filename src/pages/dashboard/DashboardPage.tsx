@@ -1,16 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { DashboardCategoriesPanel } from '../../components/dashboard/DashboardCategoriesPanel'
 import { DashboardStatCard } from '../../components/dashboard/DashboardStatCard'
-import { EditDashboardCategoryModal } from '../../components/dashboard/EditDashboardCategoryModal'
 import { PendingVerificationPanel } from '../../components/dashboard/PendingVerificationPanel'
 import { RecentActivityPanel } from '../../components/dashboard/RecentActivityPanel'
 import { AdminDataStatePanel } from '../../components/layout/AdminDataStatePanel'
 import type { AdminDataState } from '../../components/layout/AdminDataStatePanel'
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader'
-import {
-  dashboardCategorySummaries,
-  recentAdminActivities,
-} from '../../mocks/dashboardMockData'
+import { recentAdminActivities } from '../../mocks/dashboardMockData'
 import {
   getCachedDashboardSummary,
   getCachedPendingVerificationSummary,
@@ -18,19 +13,13 @@ import {
   getPendingVerificationSummary,
 } from '../../services/dashboardService'
 import type {
-  DashboardCategorySummary,
   DashboardStat,
   PendingVerificationSummary,
 } from '../../types/dashboard'
 
 export function DashboardPage() {
   // BACKEND INTEGRATION TODO:
-  // Recent Activity and the per-category worker breakdown still have no
-  // backend endpoint to source real data from.
-  const [categories, setCategories] = useState<DashboardCategorySummary[]>(() =>
-    dashboardCategorySummaries.map((category) => ({ ...category })),
-  )
-  const [editingCategory, setEditingCategory] = useState<DashboardCategorySummary | null>(null)
+  // Recent Activity still has no backend endpoint to source real data from.
 
   // Stats and pending workers are fetched and rendered independently, not
   // bundled behind one Promise.all - a slow one no longer holds up the
@@ -84,15 +73,6 @@ export function DashboardPage() {
     loadPendingWorkers()
   }, [loadStats, loadPendingWorkers])
 
-  const saveCategory = (updatedCategory: DashboardCategorySummary) => {
-    setCategories((current) =>
-      current.map((category) =>
-        category.iconKey === updatedCategory.iconKey ? updatedCategory : category,
-      ),
-    )
-    setEditingCategory(null)
-  }
-
   return (
     <>
       <AdminPageHeader
@@ -122,17 +102,7 @@ export function DashboardPage() {
           )}
           <RecentActivityPanel activities={recentAdminActivities} />
         </div>
-
-        <DashboardCategoriesPanel categories={categories} onEdit={setEditingCategory} />
       </div>
-
-      {editingCategory && (
-        <EditDashboardCategoryModal
-          category={editingCategory}
-          onClose={() => setEditingCategory(null)}
-          onSave={saveCategory}
-        />
-      )}
     </>
   )
 }

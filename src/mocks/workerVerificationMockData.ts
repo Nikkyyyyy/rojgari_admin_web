@@ -159,6 +159,7 @@ export const verificationTabCounts: VerificationTabCounts = {
   pending: 30,
   verified: 98,
   rejected: 12,
+  resubmit: 8,
   all: 140,
 }
 

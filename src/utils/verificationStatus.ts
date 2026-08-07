@@ -2,6 +2,7 @@ import type {
   VerificationHistoryAction,
   VerificationStatus,
   VerificationTab,
+  WorkerVerificationApplication,
 } from '../types/verification'
 
 const statusLabels: Record<VerificationStatus, string> = {
@@ -28,7 +29,14 @@ export function getVerificationHistoryLabel(action: VerificationHistoryAction) {
   return historyLabels[action]
 }
 
-export function matchesVerificationTab(status: VerificationStatus, tab: VerificationTab) {
-  return tab === 'all' || status === tab
+export function matchesVerificationTab(
+  application: Pick<WorkerVerificationApplication, 'status' | 'resubmissionRequested'>,
+  tab: VerificationTab,
+) {
+  if (tab === 'all') return true
+  if (tab === 'resubmit') return application.resubmissionRequested
+  // Workers awaiting resubmission sit in their own bucket, not "Pending".
+  if (tab === 'pending') return application.status === 'pending' && !application.resubmissionRequested
+  return application.status === tab
 }
 

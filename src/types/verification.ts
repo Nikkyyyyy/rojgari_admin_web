@@ -1,6 +1,6 @@
 export type VerificationStatus = 'pending' | 'verified' | 'rejected'
 
-export type VerificationTab = VerificationStatus | 'all'
+export type VerificationTab = VerificationStatus | 'resubmit' | 'all'
 
 export type VerificationDocumentType = 'image' | 'pdf'
 
@@ -57,6 +57,7 @@ export interface VerificationTabCounts {
   pending: number
   verified: number
   rejected: number
+  resubmit: number
   all: number
 }
 

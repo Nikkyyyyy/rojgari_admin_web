@@ -89,9 +89,12 @@ export function WorkerVerificationPage() {
   // accurate, not a pending+verified approximation.
   const tabCounts: VerificationTabCounts = useMemo(
     () => ({
-      pending: applications.filter((application) => application.status === 'pending').length,
+      pending: applications.filter(
+        (application) => application.status === 'pending' && !application.resubmissionRequested,
+      ).length,
       verified: applications.filter((application) => application.status === 'verified').length,
       rejected: applications.filter((application) => application.status === 'rejected').length,
+      resubmit: applications.filter((application) => application.resubmissionRequested).length,
       all: applications.length,
     }),
     [applications],
@@ -108,7 +111,7 @@ export function WorkerVerificationPage() {
   const filteredApplications = useMemo(() => {
     const normalizedSearch = search.trim().replace(/\s+/g, ' ').toLowerCase()
     const matchingApplications = applications.filter((application) => {
-      const matchesTab = matchesVerificationTab(application.status, activeTab)
+      const matchesTab = matchesVerificationTab(application, activeTab)
       const searchableText = [
         application.name,
         application.primarySkill,
