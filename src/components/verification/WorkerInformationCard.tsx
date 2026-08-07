@@ -7,8 +7,6 @@ interface WorkerInformationCardProps {
 export function WorkerInformationCard({ application }: WorkerInformationCardProps) {
   const fields = [
     ['Full Name', application.name],
-    ['Date of Birth', application.dateOfBirth],
-    ['Address', application.address],
     ['Skills', application.skills.join(', ')],
     ['Experience', application.experience],
     ['About Me', application.about],
