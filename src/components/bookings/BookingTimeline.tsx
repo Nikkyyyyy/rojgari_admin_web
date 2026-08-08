@@ -2,15 +2,18 @@ import { MdCheck } from 'react-icons/md'
 import type { BookingTimelineStep } from '../../types/booking'
 
 export function BookingTimeline({ steps }: { steps: BookingTimelineStep[] }) {
+  if (!steps.length) {
+    return <p className="booking-timeline-empty">No timeline history recorded for this booking yet.</p>
+  }
+
   return (
     <ol className="booking-timeline" aria-label="Booking timeline">
-      {steps.map((step) => (
-        <li key={step.id} className={step.completed ? 'is-complete' : undefined}>
-          <span className="booking-timeline__marker">{step.completed ? <MdCheck aria-hidden="true" /> : null}</span>
-          <div><strong>{step.label}</strong><span>{step.occurredAt ?? 'Pending'}</span></div>
+      {steps.map((step, index) => (
+        <li key={`${step.status}-${index}`} className="is-complete">
+          <span className="booking-timeline__marker"><MdCheck aria-hidden="true" /></span>
+          <div><strong>{step.label}</strong><span>{step.occurredAt}</span></div>
         </li>
       ))}
     </ol>
   )
 }
-

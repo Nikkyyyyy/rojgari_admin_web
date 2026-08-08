@@ -1,18 +1,19 @@
 import { MdFilterList, MdSearch } from 'react-icons/md'
-import { bookingCategoryOptions } from '../../mocks/bookingsMockData'
-import type { BookingFiltersState } from '../../types/booking'
+import type { BookingFiltersState, BookingStatus } from '../../types/booking'
+import type { ServiceCategory } from '../../types/category'
 import { getBookingStatusLabel } from '../../utils/bookingStatus'
 
 interface BookingFiltersProps {
   filters: BookingFiltersState
+  categories: ServiceCategory[]
   onChange: (filters: BookingFiltersState) => void
   onApply: () => void
   onClear: () => void
 }
 
-const statuses = ['working', 'on_the_way', 'completed', 'cancelled'] as const
+const statuses: BookingStatus[] = ['active', 'assigned', 'working', 'completed', 'cancelled']
 
-export function BookingFilters({ filters, onChange, onApply, onClear }: BookingFiltersProps) {
+export function BookingFilters({ filters, categories, onChange, onApply, onClear }: BookingFiltersProps) {
   const update = <Key extends keyof BookingFiltersState>(key: Key, value: BookingFiltersState[Key]) => {
     onChange({ ...filters, [key]: value })
   }
@@ -47,9 +48,9 @@ export function BookingFilters({ filters, onChange, onApply, onClear }: BookingF
 
       <label>
         <span>Category</span>
-        <select value={filters.category} onChange={(event) => update('category', event.target.value as BookingFiltersState['category'])}>
+        <select value={filters.categoryId} onChange={(event) => update('categoryId', event.target.value)}>
           <option value="all">All Categories</option>
-          {bookingCategoryOptions.map((category) => <option key={category.iconKey} value={category.iconKey}>{category.name}</option>)}
+          {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
         </select>
       </label>
 

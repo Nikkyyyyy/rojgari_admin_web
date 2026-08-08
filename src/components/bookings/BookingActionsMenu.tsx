@@ -39,7 +39,7 @@ export function BookingActionsMenu({ booking, open, onToggle, onClose, onView, o
           <button type="button" role="menuitem" onClick={() => choose(onCopy)}><MdContentCopy aria-hidden="true" /> Copy Booking ID</button>
           <button type="button" role="menuitem" onClick={() => choose(onPrint)}><MdPrint aria-hidden="true" /> Print Booking</button>
           <span role="separator" />
-          <button type="button" role="menuitem" onClick={() => choose(() => onOpenPerson('worker'))}><MdPersonOutline aria-hidden="true" /> Open Worker</button>
+          <button type="button" role="menuitem" disabled={!booking.worker} onClick={() => choose(() => onOpenPerson('worker'))}><MdPersonOutline aria-hidden="true" /> Open Worker</button>
           <button type="button" role="menuitem" onClick={() => choose(() => onOpenPerson('customer'))}><MdPersonOutline aria-hidden="true" /> Open Customer</button>
         </div>
       )}

@@ -1,8 +1,9 @@
 import type { BookingStatus } from '../types/booking'
 
 const labels: Record<BookingStatus, string> = {
+  active: 'Active',
+  assigned: 'Assigned',
   working: 'Working',
-  on_the_way: 'On The Way',
   completed: 'Completed',
   cancelled: 'Cancelled',
 }

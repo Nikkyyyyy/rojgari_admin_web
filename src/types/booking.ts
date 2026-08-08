@@ -1,13 +1,11 @@
 import type { CategoryIconKey } from './dashboard'
 
-export type BookingStatus = 'working' | 'on_the_way' | 'completed' | 'cancelled'
+export type BookingStatus = 'active' | 'assigned' | 'working' | 'completed' | 'cancelled'
 
 export interface BookingPerson {
-  id: string
   name: string
   initials: string
   phone: string
-  email: string
 }
 
 export interface BookingCategory {
@@ -16,10 +14,9 @@ export interface BookingCategory {
 }
 
 export interface BookingTimelineStep {
-  id: string
+  status: BookingStatus
   label: string
-  occurredAt?: string
-  completed: boolean
+  occurredAt: string
 }
 
 export interface BookingMedia {
@@ -32,23 +29,44 @@ export interface BookingMedia {
 export interface BookingListItem {
   id: string
   customer: BookingPerson
-  worker: BookingPerson
+  worker: BookingPerson | null
   category: BookingCategory
-  bookingDate: string
+  status: BookingStatus
   bookingDateLabel: string
   scheduledTime: string
-  status: BookingStatus
+  createdAtTimestamp: number
+}
+
+export interface BookingDetail extends BookingListItem {
+  customerEmail: string
+  workerEmail: string | null
   serviceDescription: string
   location: string
-  notes: string
-  timeline: BookingTimelineStep[]
   media: BookingMedia[]
+  timeline: BookingTimelineStep[]
+}
+
+export interface BookingStats {
+  total: number
+  completed: number
+  completedPct: number
+  ongoing: number
+  ongoingPct: number
+  cancelled: number
+  cancelledPct: number
+}
+
+export interface BookingPaginationState {
+  currentPage: number
+  totalPages: number
+  totalResults: number
+  pageSize: number
 }
 
 export interface BookingFiltersState {
   search: string
   status: BookingStatus | 'all'
-  category: CategoryIconKey | 'all'
+  categoryId: string | 'all'
   dateFrom: string
   dateTo: string
 }

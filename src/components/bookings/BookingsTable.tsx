@@ -15,7 +15,15 @@ interface BookingsTableProps {
   onOpenPerson: (booking: BookingListItem, kind: 'worker' | 'customer') => void
 }
 
-function PersonCell({ person }: { person: BookingListItem['customer'] }) {
+function PersonCell({ person }: { person: BookingListItem['customer'] | null }) {
+  if (!person) {
+    return (
+      <span className="booking-person booking-person--unassigned">
+        <span className="booking-avatar">--</span>
+        <span><strong>Unassigned</strong><small>No worker yet</small></span>
+      </span>
+    )
+  }
   return <span className="booking-person"><span className="booking-avatar">{person.initials}</span><span><strong>{person.name}</strong><small>{person.phone}</small></span></span>
 }
 
@@ -40,7 +48,7 @@ export function BookingsTable(props: BookingsTableProps) {
           <thead><tr><th scope="col">Booking ID</th><th scope="col">Customer</th><th scope="col">Worker</th><th scope="col">Category</th><th scope="col">Date &amp; Time</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
           <tbody>{props.bookings.map((booking) => (
             <tr key={booking.id}>
-              <td><button type="button" className="booking-id-button" onClick={() => props.onView(booking)}>{booking.id}</button></td>
+              <td><button type="button" className="booking-id-button" onClick={() => props.onView(booking)}>#{booking.id}</button></td>
               <td><PersonCell person={booking.customer} /></td>
               <td><PersonCell person={booking.worker} /></td>
               <td><span className={`booking-category booking-category--${booking.category.iconKey}`}><span><CategoryIcon iconKey={booking.category.iconKey} /></span>{booking.category.name}</span></td>
@@ -55,7 +63,7 @@ export function BookingsTable(props: BookingsTableProps) {
       <div className="booking-mobile-list" aria-label="Bookings">
         {props.bookings.map((booking) => (
           <article className="booking-mobile-card" key={booking.id}>
-            <header><div><button type="button" className="booking-id-button" onClick={() => props.onView(booking)}>{booking.id}</button><span className={`booking-category booking-category--${booking.category.iconKey}`}><span><CategoryIcon iconKey={booking.category.iconKey} /></span>{booking.category.name}</span></div><BookingActionsMenu {...actionProps(booking)} /></header>
+            <header><div><button type="button" className="booking-id-button" onClick={() => props.onView(booking)}>#{booking.id}</button><span className={`booking-category booking-category--${booking.category.iconKey}`}><span><CategoryIcon iconKey={booking.category.iconKey} /></span>{booking.category.name}</span></div><BookingActionsMenu {...actionProps(booking)} /></header>
             <div className="booking-mobile-people"><PersonCell person={booking.customer} /><PersonCell person={booking.worker} /></div>
             <dl><div><dt>Date &amp; Time</dt><dd>{booking.bookingDateLabel}, {booking.scheduledTime}</dd></div><div><dt>Status</dt><dd><BookingStatusBadge status={booking.status} /></dd></div></dl>
             <button type="button" className="dashboard-outline-action" onClick={() => props.onView(booking)}><MdVisibility aria-hidden="true" /> View Details</button>
