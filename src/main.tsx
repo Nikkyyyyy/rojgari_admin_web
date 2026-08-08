@@ -11,6 +11,7 @@ import './styles/dashboard.css'
 import './styles/worker-verification.css'
 import './styles/workers.css'
 import './styles/bookings.css'
+import './styles/reports.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
