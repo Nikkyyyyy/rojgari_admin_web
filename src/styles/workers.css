@@ -644,6 +644,20 @@
   overscroll-behavior: contain;
 }
 
+.worker-detail-drawer__status {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  background: #fcfbfe;
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+}
+
+.worker-detail-drawer__status--error {
+  background: rgba(220, 38, 38, 0.08);
+  color: var(--color-danger);
+}
+
 .worker-profile-header {
   display: grid;
   padding: 1rem;

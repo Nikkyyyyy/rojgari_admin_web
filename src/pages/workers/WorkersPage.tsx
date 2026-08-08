@@ -11,7 +11,7 @@ import { WorkersPagination } from '../../components/workers/WorkersPagination'
 import { WorkersTable } from '../../components/workers/WorkersTable'
 import { WorkersToolbar } from '../../components/workers/WorkersToolbar'
 import { defaultWorkerFilters } from '../../mocks/workersMockData'
-import { getAllWorkers, getWorkerStatistics } from '../../services/workerService'
+import { getAllWorkers, getWorkerDetails, getWorkerStatistics } from '../../services/workerService'
 import type { FormMessageState } from '../../types/auth'
 import type { WorkerListFilters, WorkerListItem, WorkerSummary } from '../../types/worker'
 
@@ -123,8 +123,37 @@ export function WorkersPage() {
     (currentPage - 1) * pageSize,
     currentPage * pageSize,
   )
-  const selectedWorker = workers.find((worker) => worker.id === selectedWorkerId) ?? null
   const statusWorker = workers.find((worker) => worker.id === statusWorkerId) ?? null
+
+  // The list row only carries summary fields, so the drawer fetches the full
+  // detail (about, service areas, documents, genuine online status, latest
+  // admin note) for whichever worker is selected, rather than reusing the
+  // already-loaded list item.
+  const [workerDetail, setWorkerDetail] = useState<WorkerListItem | null>(null)
+  const [workerDetailLoading, setWorkerDetailLoading] = useState(false)
+  const [workerDetailError, setWorkerDetailError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!selectedWorkerId) return
+    let active = true
+    setWorkerDetailLoading(true)
+    setWorkerDetailError(null)
+    getWorkerDetails(selectedWorkerId)
+      .then((detail) => {
+        if (active) setWorkerDetail(detail)
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setWorkerDetailError(error instanceof Error ? error.message : 'Unable to load worker details.')
+        }
+      })
+      .finally(() => {
+        if (active) setWorkerDetailLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [selectedWorkerId])
 
   const updateFilters = (nextFilters: WorkerListFilters) => {
     setFilters(nextFilters)
@@ -260,12 +289,12 @@ export function WorkersPage() {
         />
       </section>
 
-      {selectedWorker && (
+      {selectedWorkerId && (
         <WorkerDetailDrawer
-          worker={selectedWorker}
+          worker={workerDetail}
+          isLoading={workerDetailLoading}
+          errorMessage={workerDetailError}
           onClose={() => setSelectedWorkerId(null)}
-          onOpenVerification={() => openVerification(selectedWorker)}
-          onToggleAccount={() => setStatusWorkerId(selectedWorker.id)}
         />
       )}
 

@@ -146,9 +146,106 @@ export async function getWorkers(
   return notImplemented('Worker listing')
 }
 
-export async function getWorkerDetails(_workerId: string): Promise<WorkerListItem> {
-  void _workerId
-  return notImplemented('Worker detail retrieval')
+interface WorkerVerificationHistoryApiItem {
+  action: 'approved' | 'rejected' | 'resubmission_requested'
+  admin_name: string | null
+  note: string
+  created_at: string
+}
+
+// Raw shape returned by GET /api/admin/workers/{id}/ (worker_details).
+interface WorkerDetailApiItem {
+  id: number
+  full_name: string
+  phone_number: string
+  email: string
+  verification_status: WorkerListItem['verificationStatus']
+  is_online: boolean
+  years_of_experience: number
+  about_me: string
+  service_areas: string
+  permanent_address: string
+  jobs_completed: number
+  average_rating: string
+  total_reviews: number
+  skills: string[]
+  primary_skill: string
+  profile_photo: string | null
+  citizenship_front: string | null
+  citizenship_back: string | null
+  experience_document: string | null
+  submitted_on: string
+  verification_history: WorkerVerificationHistoryApiItem[]
+}
+
+function mapWorkerDetail(worker: WorkerDetailApiItem): WorkerListItem {
+  const { registeredOn, registeredTimestamp } = formatRegisteredOn(worker.submitted_on)
+
+  return {
+    id: String(worker.id),
+    name: worker.full_name,
+    initials: computeInitials(worker.full_name),
+    avatarTone: (worker.id % 6) + 1,
+    phone: worker.phone_number,
+    email: worker.email,
+    address: worker.permanent_address,
+    primarySkill: toWorkerSkill(worker.primary_skill),
+    skills: worker.skills.map(toWorkerSkill),
+    yearsOfExperience: worker.years_of_experience,
+    verificationStatus: worker.verification_status,
+    availabilityStatus: worker.is_online ? 'online' : 'offline',
+    // Not returned by this endpoint — no account-state data source here.
+    accountStatus: 'active',
+    completedJobs: worker.jobs_completed,
+    averageRating: toAverageRating(worker.average_rating),
+    totalReviews: worker.total_reviews,
+    registeredOn,
+    registeredTimestamp,
+    about: worker.about_me,
+    serviceAreas: worker.service_areas
+      .split(',')
+      .map((area) => area.trim())
+      .filter(Boolean),
+    // Most recent admin action's note, if any (verification_history is
+    // newest-first per the backend).
+    verificationNote: worker.verification_history[0]?.note || undefined,
+    documents: [
+      {
+        id: 'front',
+        label: 'Citizenship Front',
+        kind: 'citizenship_front',
+        available: Boolean(worker.citizenship_front),
+      },
+      {
+        id: 'back',
+        label: 'Citizenship Back',
+        kind: 'citizenship_back',
+        available: Boolean(worker.citizenship_back),
+      },
+      {
+        id: 'experience',
+        label: 'Experience Certificate',
+        kind: 'experience_certificate',
+        available: Boolean(worker.experience_document),
+        optional: true,
+      },
+    ],
+  }
+}
+
+/**
+ * GET /api/admin/workers/{id}/ — full detail for the worker-detail drawer,
+ * opened from the registered-workers list. Populates the fields the list
+ * endpoint doesn't provide (about, service areas, address, documents,
+ * genuine online status, and the latest admin note).
+ */
+export async function getWorkerDetails(workerId: string): Promise<WorkerListItem> {
+  try {
+    const response = await axiosClient.get<WorkerDetailApiItem>(`workers/${workerId}/`)
+    return mapWorkerDetail(response.data)
+  } catch (error) {
+    throw new Error(extractErrorMessage(error, 'Unable to load worker details.'), { cause: error })
+  }
 }
 
 export async function updateWorkerAccountStatus(
