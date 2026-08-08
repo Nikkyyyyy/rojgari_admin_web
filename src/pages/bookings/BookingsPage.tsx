@@ -66,6 +66,10 @@ export function BookingsPage() {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [message, setMessage] = useState<FormMessageState | null>(null)
 
+  // Also used directly as part of the header's refresh handler - blanks the
+  // page and shows the loading state the same way the initial load (and a
+  // filter/page change) already does, rather than quietly swapping data in
+  // behind a spinner.
   const loadBookings = useCallback(() => {
     setListState('loading')
     getBookings(filters, currentPage, PAGE_SIZE)
@@ -84,11 +88,20 @@ export function BookingsPage() {
     loadBookings()
   }, [loadBookings])
 
-  useEffect(() => {
+  const loadCategoryOptions = useCallback(() => {
     getCategories()
       .then(setCategories)
       .catch(() => setCategories([]))
   }, [])
+
+  useEffect(() => {
+    loadCategoryOptions()
+  }, [loadCategoryOptions])
+
+  const handleRefresh = () => {
+    loadBookings()
+    loadCategoryOptions()
+  }
 
   const loadSelectedBooking = useCallback(() => {
     if (!selectedBookingId) return
@@ -170,7 +183,11 @@ export function BookingsPage() {
 
   return (
     <div className="bookings-content">
-      <AdminPageHeader title="Bookings" description="View and manage all service bookings." />
+      <AdminPageHeader
+        title="Bookings"
+        description="View and manage all service bookings."
+        onRefresh={handleRefresh}
+      />
 
       {listState === 'ready' && stats ? (
         <BookingSummaryGrid stats={toStatCards(stats)} />

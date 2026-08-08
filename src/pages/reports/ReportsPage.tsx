@@ -1,5 +1,5 @@
 import { isAxiosError } from 'axios'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { MdCalendarMonth, MdPeopleAlt, MdRefresh } from 'react-icons/md'
 import { AdminDataStatePanel } from '../../components/layout/AdminDataStatePanel'
 import type { AdminDataState } from '../../components/layout/AdminDataStatePanel'
@@ -21,8 +21,13 @@ export function ReportsPage() {
     getCachedBookingsTrend() ? 'ready' : 'loading',
   )
 
-  const loadTrend = useCallback(() => {
-    if (!getCachedBookingsTrend()) {
+  // Also used directly as part of the header's refresh handler - `forceLoading`
+  // lets a manual refresh blank the page and show the loading state even
+  // when a cached value already exists, the same way the initial load does
+  // when there's no cache yet. Navigating back to this page (cache present,
+  // forceLoading false) still shows the cached data instantly with no blank.
+  const loadTrend = useCallback((forceLoading = false) => {
+    if (forceLoading || !getCachedBookingsTrend()) {
       setTrendState('loading')
     }
     getBookingsTrend()
@@ -45,37 +50,49 @@ export function ReportsPage() {
   const [activeUsersHistory, setActiveUsersHistory] = useState<number[]>([])
   const [activeUsersState, setActiveUsersState] = useState<AdminDataState>('loading')
   const [activeUsersUpdatedAt, setActiveUsersUpdatedAt] = useState<Date | null>(null)
+  const mountedRef = useRef(true)
+  const activeUsersIntervalRef = useRef<number | undefined>(undefined)
+
+  // Extracted so the header's refresh button can trigger an immediate poll
+  // on top of the regular interval, not just the interval itself.
+  // `forceLoading` blanks the active-users panel back to its loading state
+  // first - only passed true by the manual refresh, never by the recurring
+  // interval poll (which should update the live gauge smoothly, not blank
+  // it every 45 seconds).
+  const pollActiveUsers = useCallback((forceLoading = false) => {
+    if (forceLoading) setActiveUsersState('loading')
+    getActiveUsers()
+      .then((value) => {
+        if (!mountedRef.current) return
+        setActiveUsers(value)
+        setActiveUsersHistory((prev) => [...prev, value].slice(-ACTIVE_USERS_HISTORY_LIMIT))
+        setActiveUsersState('ready')
+        setActiveUsersUpdatedAt(new Date())
+      })
+      .catch((error) => {
+        if (!mountedRef.current) return
+        if (isAxiosError(error) && error.response?.status === 403) {
+          window.clearInterval(activeUsersIntervalRef.current)
+        }
+        setActiveUsersState((current) => (current === 'ready' ? current : 'error'))
+      })
+  }, [])
 
   useEffect(() => {
-    let cancelled = false
-    let intervalId: number | undefined
-
-    const poll = () => {
-      getActiveUsers()
-        .then((value) => {
-          if (cancelled) return
-          setActiveUsers(value)
-          setActiveUsersHistory((prev) => [...prev, value].slice(-ACTIVE_USERS_HISTORY_LIMIT))
-          setActiveUsersState('ready')
-          setActiveUsersUpdatedAt(new Date())
-        })
-        .catch((error) => {
-          if (cancelled) return
-          if (isAxiosError(error) && error.response?.status === 403) {
-            window.clearInterval(intervalId)
-          }
-          setActiveUsersState((current) => (current === 'ready' ? current : 'error'))
-        })
-    }
-
-    poll()
-    intervalId = window.setInterval(poll, ACTIVE_USERS_POLL_INTERVAL_MS)
+    mountedRef.current = true
+    pollActiveUsers()
+    activeUsersIntervalRef.current = window.setInterval(pollActiveUsers, ACTIVE_USERS_POLL_INTERVAL_MS)
 
     return () => {
-      cancelled = true
-      window.clearInterval(intervalId)
+      mountedRef.current = false
+      window.clearInterval(activeUsersIntervalRef.current)
     }
-  }, [])
+  }, [pollActiveUsers])
+
+  const handleRefresh = () => {
+    loadTrend(true)
+    pollActiveUsers(true)
+  }
 
   const insights = computeBookingsTrendInsights(trend)
   const updatedLabel = activeUsersUpdatedAt
@@ -84,7 +101,12 @@ export function ReportsPage() {
 
   return (
     <>
-      <AdminPageHeader title="Reports" description="Review Rojgari platform reporting." />
+      <AdminPageHeader
+        title="Reports"
+        description="Review Rojgari platform reporting."
+        onRefresh={handleRefresh}
+        isRefreshing={trendState === 'loading' || activeUsersState === 'loading'}
+      />
       <div className="reports-content">
         <div className="reports-summary-row">
           {trendState === 'ready' ? (
@@ -105,7 +127,7 @@ export function ReportsPage() {
               icon={MdPeopleAlt}
               title="Active Users (Right Now)"
               value={activeUsers}
-              subtitle="Users active in the last 5 minutes"
+              subtitle="Users active Right now"
               badge="Live"
               footerRight={
                 <>

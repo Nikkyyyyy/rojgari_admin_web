@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { FormMessage } from '../../components/auth/FormMessage'
 import { AdminDataStatePanel } from '../../components/layout/AdminDataStatePanel'
@@ -29,7 +29,10 @@ export function WorkersPage() {
   const [message, setMessage] = useState<FormMessageState | null>(null)
   const [dataState, setDataState] = useState<AdminDataState>('loading')
 
-  const loadWorkers = () => {
+  // Also used directly as part of the header's refresh handler - blanks the
+  // page and shows the loading state the same way the initial load does,
+  // rather than quietly swapping data in behind a spinner.
+  const loadWorkers = useCallback(() => {
     setDataState('loading')
     getAllWorkers()
       .then((results) => {
@@ -39,46 +42,40 @@ export function WorkersPage() {
       .catch(() => {
         setDataState('error')
       })
-  }
-
-  // Initial load. setState lives inside the promise callbacks (not the effect
-  // body) so it doesn't fire synchronously on mount.
-  useEffect(() => {
-    let active = true
-    getAllWorkers()
-      .then((results) => {
-        if (!active) return
-        setWorkers(results)
-        setDataState('ready')
-      })
-      .catch(() => {
-        if (active) setDataState('error')
-      })
-    return () => {
-      active = false
-    }
   }, [])
+
+  useEffect(() => {
+    loadWorkers()
+  }, [loadWorkers])
 
   // The summary cards load independently from the worker list above, so a
   // statistics failure doesn't blank the whole page.
   const [summaryStats, setSummaryStats] = useState<WorkerSummary | null>(null)
   const [summaryError, setSummaryError] = useState<string | null>(null)
 
-  useEffect(() => {
-    let active = true
+  const loadStats = useCallback((forceReload = false) => {
+    if (forceReload) {
+      setSummaryStats(null)
+      setSummaryError(null)
+    }
     getWorkerStatistics()
       .then((stats) => {
-        if (active) setSummaryStats(stats)
+        setSummaryStats(stats)
+        setSummaryError(null)
       })
       .catch((error: unknown) => {
-        if (active) {
-          setSummaryError(error instanceof Error ? error.message : 'Unable to load worker statistics.')
-        }
+        setSummaryError(error instanceof Error ? error.message : 'Unable to load worker statistics.')
       })
-    return () => {
-      active = false
-    }
   }, [])
+
+  useEffect(() => {
+    loadStats()
+  }, [loadStats])
+
+  const handleRefresh = () => {
+    loadWorkers()
+    loadStats(true)
+  }
 
   const filteredWorkers = useMemo(() => {
     const search = filters.search.trim().toLowerCase()
@@ -239,6 +236,7 @@ export function WorkersPage() {
       <AdminPageHeader
         title="Workers"
         description="View and manage workers registered on the platform."
+        onRefresh={handleRefresh}
       />
 
       {summaryStats ? (

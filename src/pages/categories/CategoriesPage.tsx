@@ -31,8 +31,8 @@ export function CategoriesPage() {
   // `silent` reloads (after a create/update/delete) refresh the list without
   // flipping the whole panel back to the loading state. This deliberately does
   // not set 'loading' itself — the initial state is already 'loading', and the
-  // retry handler sets it — so it never calls setState synchronously inside the
-  // mount effect below.
+  // retry/refresh handlers set it — so it never calls setState synchronously
+  // inside the mount effect below.
   const loadCategories = useCallback(async (silent = false) => {
     try {
       const list = await getCategories()
@@ -43,6 +43,9 @@ export function CategoriesPage() {
     }
   }, [])
 
+  // Also used directly as the header's refresh handler - blanks the page
+  // and shows the loading state the same way the initial load does, rather
+  // than quietly swapping data in behind a spinner.
   const retryLoad = () => {
     setDataState('loading')
     void loadCategories()
@@ -164,6 +167,7 @@ export function CategoriesPage() {
       <AdminPageHeader
         title="Categories"
         description="Manage all service categories available in the app."
+        onRefresh={retryLoad}
         actions={
           <button type="button" className="category-add-button" onClick={openAddModal}>
             <MdAdd aria-hidden="true" /> Add Category

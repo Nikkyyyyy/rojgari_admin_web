@@ -29,8 +29,13 @@ export function DashboardPage() {
     getCachedDashboardSummary() ? 'ready' : 'loading',
   )
 
-  const loadStats = useCallback(() => {
-    if (!getCachedDashboardSummary()) {
+  // `forceLoading` lets the header's refresh button blank the page and show
+  // the loading state even when a cached value already exists, the same
+  // way the initial load does when there's no cache yet. Navigating back to
+  // this page (cache present, forceLoading false) still shows the cached
+  // data instantly with no blank.
+  const loadStats = useCallback((forceLoading = false) => {
+    if (forceLoading || !getCachedDashboardSummary()) {
       setStatsState('loading')
     }
     getDashboardSummary()
@@ -52,8 +57,8 @@ export function DashboardPage() {
     getCachedPendingVerificationSummary() ? 'ready' : 'loading',
   )
 
-  const loadPendingWorkers = useCallback(() => {
-    if (!getCachedPendingVerificationSummary()) {
+  const loadPendingWorkers = useCallback((forceLoading = false) => {
+    if (forceLoading || !getCachedPendingVerificationSummary()) {
       setPendingState('loading')
     }
     getPendingVerificationSummary()
@@ -73,11 +78,18 @@ export function DashboardPage() {
     loadPendingWorkers()
   }, [loadStats, loadPendingWorkers])
 
+  const handleRefresh = () => {
+    loadStats(true)
+    loadPendingWorkers(true)
+  }
+
   return (
     <>
       <AdminPageHeader
         title="Dashboard"
         description="Welcome back, Admin"
+        onRefresh={handleRefresh}
+        isRefreshing={statsState === 'loading' || pendingState === 'loading'}
       />
       <div className="dashboard-content">
         {statsState === 'ready' ? (
