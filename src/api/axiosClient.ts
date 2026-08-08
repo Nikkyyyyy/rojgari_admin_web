@@ -1,6 +1,6 @@
 import axios from "axios"
 import type { AxiosError, InternalAxiosRequestConfig } from "axios"
-import { clearTokens, getAccessToken, getRefreshToken, setAccessToken } from "./tokenStore"
+import { clearTokens, getAccessToken, getRefreshToken, setAccessToken, setRefreshToken } from "./tokenStore"
 import { notifySessionExpired } from "./sessionExpiry"
 
 //axios.create() returns an object that already has methods like
@@ -30,13 +30,22 @@ export async function refreshAccessToken(): Promise<string> {
 
   // Plain axios, not axiosClient - this call must not go through our own
   // interceptors, or a failed refresh could recursively trigger itself.
-  const response = await axios.post<{ access: string }>(
+  const response = await axios.post<{ access: string; refresh?: string }>(
     import.meta.env.VITE_REFRESH_TOKEN_URL,
     { refresh: refreshToken },
   )
 
   const newAccessToken = response.data.access
   setAccessToken(newAccessToken)
+
+  // The backend runs ROTATE_REFRESH_TOKENS + BLACKLIST_AFTER_ROTATION, so each
+  // refresh returns a NEW refresh token and blacklists the one we just sent.
+  // Persist the rotated token — otherwise the next refresh reuses a now-
+  // blacklisted token and the session dies after a single refresh.
+  if (response.data.refresh) {
+    setRefreshToken(response.data.refresh)
+  }
+
   return newAccessToken
 }
 
