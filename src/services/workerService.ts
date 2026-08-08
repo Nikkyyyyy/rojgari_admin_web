@@ -74,6 +74,7 @@ interface AllWorkersApiItem {
   email: string
   profile_photo: string | null
   skills: string[]
+  is_online: boolean
   years_of_experience: number
   verification_status: WorkerListItem['verificationStatus']
   submitted_on: string
@@ -105,8 +106,7 @@ function mapWorkerListItem(worker: AllWorkersApiItem): WorkerListItem {
     skills: worker.skills.map(toWorkerSkill),
     yearsOfExperience: worker.years_of_experience,
     verificationStatus: worker.verification_status,
-    // Not returned by this endpoint yet — placeholder until the backend adds it.
-    availabilityStatus: 'offline',
+    availabilityStatus: worker.is_online ? 'online' : 'offline',
     accountStatus: 'active',
     completedJobs: worker.jobs_completed,
     averageRating: toAverageRating(worker.average_rating),
