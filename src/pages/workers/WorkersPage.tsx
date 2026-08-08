@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { FormMessage } from '../../components/auth/FormMessage'
 import { AdminDataStatePanel } from '../../components/layout/AdminDataStatePanel'
@@ -10,27 +10,75 @@ import { WorkerSummaryGrid } from '../../components/workers/WorkerSummaryGrid'
 import { WorkersPagination } from '../../components/workers/WorkersPagination'
 import { WorkersTable } from '../../components/workers/WorkersTable'
 import { WorkersToolbar } from '../../components/workers/WorkersToolbar'
-import {
-  defaultWorkerFilters,
-  initialWorkersMockData,
-  workerSummaryStats,
-} from '../../mocks/workersMockData'
+import { defaultWorkerFilters } from '../../mocks/workersMockData'
+import { getAllWorkers, getWorkerStatistics } from '../../services/workerService'
 import type { FormMessageState } from '../../types/auth'
-import type { WorkerListFilters, WorkerListItem } from '../../types/worker'
+import type { WorkerListFilters, WorkerListItem, WorkerSummary } from '../../types/worker'
 
 const pageSize = 6
 
 export function WorkersPage() {
   const navigate = useNavigate()
   const panelRef = useRef<HTMLElement>(null)
-  const [workers, setWorkers] = useState<WorkerListItem[]>(() => initialWorkersMockData)
+  const [workers, setWorkers] = useState<WorkerListItem[]>([])
   const [filters, setFilters] = useState<WorkerListFilters>(defaultWorkerFilters)
   const [currentPage, setCurrentPage] = useState(1)
   const [selectedWorkerId, setSelectedWorkerId] = useState<string | null>(null)
   const [statusWorkerId, setStatusWorkerId] = useState<string | null>(null)
   const [openMenuWorkerId, setOpenMenuWorkerId] = useState<string | null>(null)
   const [message, setMessage] = useState<FormMessageState | null>(null)
-  const [dataState, setDataState] = useState<AdminDataState>('ready')
+  const [dataState, setDataState] = useState<AdminDataState>('loading')
+
+  const loadWorkers = () => {
+    setDataState('loading')
+    getAllWorkers()
+      .then((results) => {
+        setWorkers(results)
+        setDataState('ready')
+      })
+      .catch(() => {
+        setDataState('error')
+      })
+  }
+
+  // Initial load. setState lives inside the promise callbacks (not the effect
+  // body) so it doesn't fire synchronously on mount.
+  useEffect(() => {
+    let active = true
+    getAllWorkers()
+      .then((results) => {
+        if (!active) return
+        setWorkers(results)
+        setDataState('ready')
+      })
+      .catch(() => {
+        if (active) setDataState('error')
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // The summary cards load independently from the worker list above, so a
+  // statistics failure doesn't blank the whole page.
+  const [summaryStats, setSummaryStats] = useState<WorkerSummary | null>(null)
+  const [summaryError, setSummaryError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    getWorkerStatistics()
+      .then((stats) => {
+        if (active) setSummaryStats(stats)
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setSummaryError(error instanceof Error ? error.message : 'Unable to load worker statistics.')
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const filteredWorkers = useMemo(() => {
     const search = filters.search.trim().toLowerCase()
@@ -152,7 +200,7 @@ export function WorkersPage() {
     return (
       <>
         <AdminPageHeader title="Workers" description="View and manage workers registered on the platform." />
-        <AdminDataStatePanel state={dataState} resourceName="workers" onRetry={() => setDataState('ready')} />
+        <AdminDataStatePanel state={dataState} resourceName="workers" onRetry={loadWorkers} />
       </>
     )
   }
@@ -164,7 +212,13 @@ export function WorkersPage() {
         description="View and manage workers registered on the platform."
       />
 
-      <WorkerSummaryGrid stats={workerSummaryStats} />
+      {summaryStats ? (
+        <WorkerSummaryGrid stats={summaryStats} />
+      ) : summaryError ? (
+        <p className="workers-summary-error" role="alert">{summaryError}</p>
+      ) : (
+        <p className="workers-summary-loading" role="status">Loading worker statistics…</p>
+      )}
 
       <WorkersToolbar
         filters={filters}

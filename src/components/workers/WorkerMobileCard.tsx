@@ -1,6 +1,5 @@
 import { MdCall, MdStar, MdVisibility } from 'react-icons/md'
 import type { WorkerListItem } from '../../types/worker'
-import { CategoryIcon } from '../../utils/categoryIconResolver'
 import { formatWorkerRating } from '../../utils/workerStatus'
 import { VerificationStatusBadge } from '../verification/VerificationStatusBadge'
 import { WorkerActionsMenu } from './WorkerActionsMenu'
@@ -28,10 +27,6 @@ export function WorkerMobileCard(props: WorkerMobileCardProps) {
         </span>
         <div>
           <h3>{worker.name}</h3>
-          <span className="worker-mobile-card__skill">
-            <CategoryIcon iconKey={worker.primarySkill.iconKey} />
-            {worker.primarySkill.name}
-          </span>
         </div>
         <WorkerActionsMenu
           worker={worker}

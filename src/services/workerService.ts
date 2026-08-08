@@ -1,8 +1,13 @@
+import axiosClient from '../api/axiosClient'
+import { extractErrorMessage } from '../api/extractErrorMessage'
+import { normalizeFlutterIconName } from '../constants/categoryIconOptions'
 import type {
   PaginatedWorkers,
   WorkerAccountStatus,
   WorkerListFilters,
   WorkerListItem,
+  WorkerSkill,
+  WorkerSummary,
 } from '../types/worker'
 
 // BACKEND INTEGRATION TODO:
@@ -36,6 +41,100 @@ function notImplemented(operation: string): never {
   throw new Error(`${operation} is not implemented. Backend integration is pending.`)
 }
 
+function computeInitials(fullName: string): string {
+  return fullName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('')
+}
+
+function formatRegisteredOn(isoString: string) {
+  const date = new Date(isoString)
+  return {
+    registeredOn: date.toLocaleDateString('en-US', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }),
+    registeredTimestamp: date.getTime(),
+  }
+}
+
+function toWorkerSkill(name: string): WorkerSkill {
+  return { name, iconKey: normalizeFlutterIconName(name) }
+}
+
+// Raw shape returned by GET /api/admin/workers/ (all_workers).
+interface AllWorkersApiItem {
+  id: number
+  full_name: string
+  phone_number: string
+  email: string
+  profile_photo: string | null
+  skills: string[]
+  primary_skill: string
+  years_of_experience: number
+  verification_status: WorkerListItem['verificationStatus']
+  submitted_on: string
+  jobs_completed: number
+  // Decimal field serialized as a string by DRF (e.g. "4.50").
+  average_rating: string
+  total_reviews: number
+}
+
+function toAverageRating(raw: string): number | null {
+  const value = Number(raw)
+  return Number.isFinite(value) ? value : null
+}
+
+// This endpoint does not (yet) return availability — the backend team is
+// adding it — nor account state, address/about, service areas, or documents.
+// Those stay defaulted below (never fabricated) until they're available.
+function mapWorkerListItem(worker: AllWorkersApiItem): WorkerListItem {
+  const { registeredOn, registeredTimestamp } = formatRegisteredOn(worker.submitted_on)
+
+  return {
+    id: String(worker.id),
+    name: worker.full_name,
+    initials: computeInitials(worker.full_name),
+    avatarTone: (worker.id % 6) + 1,
+    phone: worker.phone_number,
+    email: worker.email,
+    address: '',
+    primarySkill: toWorkerSkill(worker.primary_skill),
+    skills: worker.skills.map(toWorkerSkill),
+    yearsOfExperience: worker.years_of_experience,
+    verificationStatus: worker.verification_status,
+    // Not returned by this endpoint yet — placeholder until the backend adds it.
+    availabilityStatus: 'offline',
+    accountStatus: 'active',
+    completedJobs: worker.jobs_completed,
+    averageRating: toAverageRating(worker.average_rating),
+    totalReviews: worker.total_reviews,
+    registeredOn,
+    registeredTimestamp,
+    about: '',
+    serviceAreas: [],
+    documents: [],
+  }
+}
+
+/**
+ * GET /api/admin/workers/ — every registered worker, unpaginated. Populates
+ * the Workers tab's registered-worker list; filtering, sorting and pagination
+ * stay client-side in WorkersPage, same as the verification page's "All" tab.
+ */
+export async function getAllWorkers(): Promise<WorkerListItem[]> {
+  try {
+    const response = await axiosClient.get<AllWorkersApiItem[]>('workers/')
+    return response.data.map(mapWorkerListItem)
+  } catch (error) {
+    throw new Error(extractErrorMessage(error, 'Unable to load workers.'), { cause: error })
+  }
+}
+
 export async function getWorkers(
   _filters: WorkerListFilters,
   _page: number,
@@ -64,6 +163,66 @@ export async function updateWorkerAccountStatus(
 export async function getWorkerVerificationSummary(_workerId: string): Promise<WorkerListItem> {
   void _workerId
   return notImplemented('Worker verification summary')
+}
+
+// Raw shape returned by GET /api/admin/workers/statistics/.
+interface WorkerStatisticsApiResponse {
+  all: number
+  pending: number
+  verified: number
+  rejected: number
+  available_now: number
+}
+
+/**
+ * GET /api/admin/workers/statistics/ — worker counts for the summary cards at
+ * the top of the Workers tab. Maps the raw counts into the same DashboardStat
+ * shape the (now-removed) mock summary used, so WorkerSummaryGrid needs no
+ * changes.
+ */
+export async function getWorkerStatistics(): Promise<WorkerSummary> {
+  let data: WorkerStatisticsApiResponse
+  try {
+    const response = await axiosClient.get<WorkerStatisticsApiResponse>('workers/statistics/')
+    data = response.data
+  } catch (error) {
+    throw new Error(extractErrorMessage(error, 'Unable to load worker statistics.'), { cause: error })
+  }
+
+  return [
+    {
+      id: 'total-workers',
+      title: 'Total Workers',
+      value: String(data.all),
+      iconKey: 'workers',
+      tone: 'purple',
+      details: [{ label: 'All registered workers', tone: 'purple' }],
+    },
+    {
+      id: 'verified-workers',
+      title: 'Verified',
+      value: String(data.verified),
+      iconKey: 'verified_workers',
+      tone: 'green',
+      details: [{ label: 'Approved workers', tone: 'green' }],
+    },
+    {
+      id: 'pending-workers',
+      title: 'Pending Verification',
+      value: String(data.pending),
+      iconKey: 'pending_workers',
+      tone: 'orange',
+      details: [{ label: 'Awaiting review', tone: 'orange' }],
+    },
+    {
+      id: 'online-workers',
+      title: 'Available Now',
+      value: String(data.available_now),
+      iconKey: 'available_workers',
+      tone: 'blue',
+      details: [{ label: 'Currently online', tone: 'blue' }],
+    },
+  ]
 }
 
 // BACKEND INTEGRATION TODO:

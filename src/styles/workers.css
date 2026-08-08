@@ -13,6 +13,25 @@
   box-shadow: var(--shadow-sm);
 }
 
+.workers-summary-loading,
+.workers-summary-error {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+}
+
+.workers-summary-loading {
+  background: var(--color-surface);
+  border: 1px solid #e8e5ef;
+  color: var(--color-text-muted, #6b7280);
+}
+
+.workers-summary-error {
+  background: rgba(220, 38, 38, 0.08);
+  color: var(--color-danger);
+}
+
 .workers-toolbar {
   display: grid;
   padding: 1rem;
@@ -181,7 +200,7 @@
 
 .workers-table {
   width: 100%;
-  min-width: 82rem;
+  min-width: 73rem;
   border-collapse: collapse;
   color: var(--color-text-primary);
   font-size: var(--font-size-sm);

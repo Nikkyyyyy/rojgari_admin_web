@@ -51,7 +51,6 @@ export function WorkersTable({
             <tr>
               <th scope="col">Worker</th>
               <th scope="col">Contact</th>
-              <th scope="col">Primary Skill</th>
               <th scope="col">Experience</th>
               <th scope="col">Verification</th>
               <th scope="col">Availability</th>

@@ -1,6 +1,5 @@
 import { MdStar, MdVisibility } from 'react-icons/md'
 import type { WorkerListItem } from '../../types/worker'
-import { CategoryIcon } from '../../utils/categoryIconResolver'
 import { formatWorkerExperience, formatWorkerRating } from '../../utils/workerStatus'
 import { VerificationStatusBadge } from '../verification/VerificationStatusBadge'
 import { WorkerAccountBadge } from './WorkerAccountBadge'
@@ -46,14 +45,6 @@ export function WorkerTableRow({
           <span>{worker.phone}</span>
           <span>{worker.email}</span>
         </div>
-      </td>
-      <td>
-        <span className="workers-table__skill">
-          <span className={`dashboard-category-icon dashboard-category-icon--${worker.primarySkill.iconKey}`}>
-            <CategoryIcon iconKey={worker.primarySkill.iconKey} />
-          </span>
-          {worker.primarySkill.name}
-        </span>
       </td>
       <td>{formatWorkerExperience(worker.yearsOfExperience)}</td>
       <td><VerificationStatusBadge status={worker.verificationStatus} /></td>
