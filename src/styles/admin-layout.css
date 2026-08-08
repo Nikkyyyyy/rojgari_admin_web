@@ -1187,6 +1187,15 @@
   color: var(--color-danger) !important;
 }
 
+.profile-edit-form__error {
+  margin: 0 0 0.85rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: rgba(220, 38, 38, 0.08);
+  color: var(--color-danger);
+  font-size: 0.85rem;
+}
+
 .profile-edit-form__fields {
   display: grid;
   gap: 0.2rem;

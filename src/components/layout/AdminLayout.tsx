@@ -83,10 +83,12 @@ export function AdminLayout() {
     navigate('/login', { replace: true })
   }
 
-  const saveProfile = (input: AdminProfileUpdateInput) => {
-    updateProfile(input)
+  const saveProfile = async (input: AdminProfileUpdateInput) => {
+    // Let a failure propagate to the modal so it can show an inline error and
+    // stay open; only close + notify on success.
+    await updateProfile(input)
     setActiveModal(null)
-    setNotice({ text: 'Profile changes saved for this demo session.' })
+    setNotice({ text: 'Profile updated.' })
   }
 
   const savePassword = () => {

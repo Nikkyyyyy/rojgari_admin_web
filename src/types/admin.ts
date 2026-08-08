@@ -17,6 +17,8 @@ export interface AdminProfileUpdateInput {
   email: string
   phoneNumber: string
   avatarUrl: string | null
+  /** A newly selected avatar file to upload, if the admin changed their photo. */
+  photoFile?: File | null
 }
 
 export interface AdminNavigationItem {

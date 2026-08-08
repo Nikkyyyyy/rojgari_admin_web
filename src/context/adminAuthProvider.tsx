@@ -8,6 +8,11 @@ import {
   setStoredAdminProfile,
 } from '../api/tokenStore'
 import { loginAdmin } from '../services/adminAuthService'
+import {
+  loadAdminProfile,
+  updateAdminProfile,
+  updateAdminProfilePhoto,
+} from '../services/adminProfileService'
 import type { AdminProfile, AdminProfileUpdateInput } from '../types/admin'
 import type { AdminLoginInput } from '../types/auth'
 import { AdminAuthContext } from './adminAuthContext'
@@ -44,9 +49,17 @@ export function AdminAuthProvider({ children }: AdminAuthProviderProps) {
 
       try {
         await refreshAccessToken()
-        const storedProfile = getStoredAdminProfile<AdminProfile>()
-        if (storedProfile) {
-          if (!cancelled) setAdmin(storedProfile)
+        // Prefer the authoritative profile from GET /profile/; fall back to the
+        // copy cached at login if that request fails (e.g. transient error).
+        let profile = getStoredAdminProfile<AdminProfile>()
+        try {
+          profile = await loadAdminProfile()
+          setStoredAdminProfile(profile)
+        } catch {
+          // keep the stored profile
+        }
+        if (profile) {
+          if (!cancelled) setAdmin(profile)
         } else {
           clearTokens()
         }
@@ -66,7 +79,7 @@ export function AdminAuthProvider({ children }: AdminAuthProviderProps) {
   const signIn = useCallback(async (input: AdminLoginInput) => {
     const sessionUser = await loginAdmin(input)
 
-    const profile: AdminProfile = {
+    let profile: AdminProfile = {
       id: String(sessionUser.id),
       name: sessionUser.fullName,
       email: sessionUser.email,
@@ -74,6 +87,14 @@ export function AdminAuthProvider({ children }: AdminAuthProviderProps) {
       initials: computeInitials(sessionUser.fullName),
       avatarUrl: null,
       notificationCount: 0,
+    }
+
+    // Enrich with the authoritative profile (includes the avatar, which the
+    // login response doesn't carry); fall back to the login-derived profile.
+    try {
+      profile = await loadAdminProfile()
+    } catch {
+      // keep the login-derived profile
     }
 
     setStoredAdminProfile(profile)
@@ -91,10 +112,28 @@ export function AdminAuthProvider({ children }: AdminAuthProviderProps) {
     return false // no backend endpoint yet
   }, [])
 
-  const updateProfile = useCallback((input: AdminProfileUpdateInput) => {
+  const updateProfile = useCallback(async (input: AdminProfileUpdateInput) => {
+    // A new avatar goes through its own multipart endpoint first, if provided.
+    let uploadedPhotoUrl: string | null = null
+    if (input.photoFile) {
+      uploadedPhotoUrl = await updateAdminProfilePhoto(input.photoFile)
+    }
+
+    const updated = await updateAdminProfile({
+      fullName: input.name,
+      phoneNumber: input.phoneNumber,
+    })
+
     setAdmin((current) => {
-      if (!current) return current
-      return { ...current, ...input, initials: computeInitials(input.name) || current.initials }
+      const merged: AdminProfile = {
+        ...updated,
+        // Prefer the freshly uploaded photo; otherwise keep what the profile
+        // response returned, then the current avatar as a last resort.
+        avatarUrl: uploadedPhotoUrl ?? updated.avatarUrl ?? current?.avatarUrl ?? null,
+        notificationCount: current?.notificationCount ?? updated.notificationCount,
+      }
+      setStoredAdminProfile(merged)
+      return merged
     })
   }, [])
 

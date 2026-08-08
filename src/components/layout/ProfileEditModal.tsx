@@ -11,7 +11,7 @@ import { ProfileImageModal } from './ProfileImageModal'
 interface ProfileEditModalProps {
   admin: AdminProfile
   onClose: () => void
-  onSave: (input: AdminProfileUpdateInput) => void
+  onSave: (input: AdminProfileUpdateInput) => void | Promise<void>
 }
 
 interface ProfileErrors {
@@ -27,9 +27,14 @@ export function ProfileEditModal({ admin, onClose, onSave }: ProfileEditModalPro
   const [name, setName] = useState(admin.name)
   const [phoneNumber, setPhoneNumber] = useState(admin.phoneNumber)
   const [avatarUrl, setAvatarUrl] = useState(admin.avatarUrl)
+  // The newly selected avatar file (if any), uploaded on save via the photo
+  // endpoint; the data-URL avatarUrl above is only for the live preview.
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [errors, setErrors] = useState<ProfileErrors>({})
   const [photoViewerOpen, setPhotoViewerOpen] = useState(false)
   const [removeConfirmationOpen, setRemoveConfirmationOpen] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const photoInputRef = useRef<HTMLInputElement>(null)
 
   const previewAdmin = { ...admin, name, avatarUrl }
@@ -54,6 +59,7 @@ export function ProfileEditModal({ admin, onClose, onSave }: ProfileEditModalPro
     const reader = new FileReader()
     reader.onload = () => {
       setAvatarUrl(typeof reader.result === 'string' ? reader.result : null)
+      setPhotoFile(file)
       clearError('photo')
     }
     reader.onerror = () => {
@@ -62,7 +68,7 @@ export function ProfileEditModal({ admin, onClose, onSave }: ProfileEditModalPro
     reader.readAsDataURL(file)
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const normalizedPhone = phoneNumber.trim()
     const nextErrors = {
@@ -72,10 +78,21 @@ export function ProfileEditModal({ admin, onClose, onSave }: ProfileEditModalPro
     setErrors(nextErrors)
     if (Object.values(nextErrors).some(Boolean)) return
 
-    // BACKEND INTEGRATION TODO:
-    // Replace this in-memory profile update with adminProfileService after the
-    // backend confirms editable fields, upload handling, and validation rules.
-    onSave({ name: name.trim(), email: admin.email, phoneNumber: normalizedPhone, avatarUrl })
+    setIsSaving(true)
+    setSubmitError(null)
+    try {
+      await onSave({
+        name: name.trim(),
+        email: admin.email,
+        phoneNumber: normalizedPhone,
+        avatarUrl,
+        photoFile,
+      })
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'Could not save your changes.')
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   if (photoViewerOpen && avatarUrl) {
@@ -103,6 +120,7 @@ export function ProfileEditModal({ admin, onClose, onSave }: ProfileEditModalPro
               className="admin-button admin-button--danger"
               onClick={() => {
                 setAvatarUrl(null)
+                setPhotoFile(null)
                 setRemoveConfirmationOpen(false)
               }}
             >
@@ -121,16 +139,31 @@ export function ProfileEditModal({ admin, onClose, onSave }: ProfileEditModalPro
       onClose={onClose}
       footer={
         <>
-          <button type="button" className="admin-button admin-button--secondary" onClick={onClose}>
+          <button
+            type="button"
+            className="admin-button admin-button--secondary"
+            onClick={onClose}
+            disabled={isSaving}
+          >
             Cancel
           </button>
-          <button type="submit" form="admin-profile-form" className="admin-button admin-button--primary">
-            Save Changes
+          <button
+            type="submit"
+            form="admin-profile-form"
+            className="admin-button admin-button--primary"
+            disabled={isSaving}
+          >
+            {isSaving ? 'Saving…' : 'Save Changes'}
           </button>
         </>
       }
     >
       <form id="admin-profile-form" className="profile-edit-form" onSubmit={handleSubmit} noValidate>
+        {submitError && (
+          <p className="profile-edit-form__error" role="alert">
+            {submitError}
+          </p>
+        )}
         <div className="profile-photo-editor">
           <button
             type="button"

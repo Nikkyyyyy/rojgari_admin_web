@@ -9,7 +9,7 @@ export interface AdminAuthContextValue {
   signIn: (input: AdminLoginInput) => Promise<void>
   signOut: () => void
   changePassword: (currentPassword: string, newPassword: string) => boolean
-  updateProfile: (input: AdminProfileUpdateInput) => void
+  updateProfile: (input: AdminProfileUpdateInput) => Promise<void>
 }
 
 export const AdminAuthContext = createContext<AdminAuthContextValue | null>(null)
