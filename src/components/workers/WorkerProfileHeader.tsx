@@ -1,6 +1,5 @@
 import type { WorkerListItem } from '../../types/worker'
 import { VerificationStatusBadge } from '../verification/VerificationStatusBadge'
-import { WorkerAccountBadge } from './WorkerAccountBadge'
 import { WorkerAvailabilityBadge } from './WorkerAvailabilityBadge'
 
 interface WorkerProfileHeaderProps {
@@ -15,11 +14,9 @@ export function WorkerProfileHeader({ worker }: WorkerProfileHeaderProps) {
       </span>
       <div>
         <h2>{worker.name}</h2>
-        <p>{worker.primarySkill.name}</p>
         <div className="worker-profile-header__badges">
           <VerificationStatusBadge status={worker.verificationStatus} />
           <WorkerAvailabilityBadge status={worker.availabilityStatus} />
-          <WorkerAccountBadge status={worker.accountStatus} />
         </div>
       </div>
     </div>

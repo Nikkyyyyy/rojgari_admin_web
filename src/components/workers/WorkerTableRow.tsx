@@ -2,7 +2,6 @@ import { MdStar, MdVisibility } from 'react-icons/md'
 import type { WorkerListItem } from '../../types/worker'
 import { formatWorkerExperience, formatWorkerRating } from '../../utils/workerStatus'
 import { VerificationStatusBadge } from '../verification/VerificationStatusBadge'
-import { WorkerAccountBadge } from './WorkerAccountBadge'
 import { WorkerActionsMenu } from './WorkerActionsMenu'
 import { WorkerAvailabilityBadge } from './WorkerAvailabilityBadge'
 
@@ -36,7 +35,6 @@ export function WorkerTableRow({
           </span>
           <div>
             <strong>{worker.name}</strong>
-            <WorkerAccountBadge status={worker.accountStatus} />
           </div>
         </div>
       </td>
