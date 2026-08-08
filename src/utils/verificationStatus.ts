@@ -30,13 +30,10 @@ export function getVerificationHistoryLabel(action: VerificationHistoryAction) {
 }
 
 export function matchesVerificationTab(
-  application: Pick<WorkerVerificationApplication, 'status' | 'resubmissionRequested'>,
+  application: Pick<WorkerVerificationApplication, 'status'>,
   tab: VerificationTab,
 ) {
   if (tab === 'all') return true
-  if (tab === 'resubmit') return application.resubmissionRequested
-  // Workers awaiting resubmission sit in their own bucket, not "Pending".
-  if (tab === 'pending') return application.status === 'pending' && !application.resubmissionRequested
   return application.status === tab
 }
 

@@ -1,4 +1,4 @@
-import { MdCheck, MdClose, MdRefresh } from 'react-icons/md'
+import { MdCheck, MdClose } from 'react-icons/md'
 import { FormMessage } from '../auth/FormMessage'
 import type { VerificationDecisionKind } from '../../types/verification'
 import { AdminModal } from '../layout/AdminModal'
@@ -23,12 +23,6 @@ const decisionCopy: Record<
       'This will mark the selected verification application as rejected in the temporary frontend state.',
     confirmLabel: 'Reject Application',
   },
-  resubmission: {
-    title: 'Request Document Resubmission?',
-    message:
-      'The worker will be asked to submit corrected or missing verification documents after backend integration.',
-    confirmLabel: 'Request Resubmission',
-  },
   approve: {
     title: 'Approve and Verify Worker?',
     message: 'Confirm that the submitted information and documents have been reviewed.',
@@ -38,7 +32,6 @@ const decisionCopy: Record<
 
 const decisionIcons = {
   reject: MdClose,
-  resubmission: MdRefresh,
   approve: MdCheck,
 }
 

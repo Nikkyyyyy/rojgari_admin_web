@@ -24,7 +24,6 @@ import {
   getVerificationApplicationDetails,
   getVerificationApplications,
   rejectVerificationApplication,
-  requestVerificationResubmission,
 } from '../../services/verificationService'
 import type { FormMessageState } from '../../types/auth'
 import type {
@@ -69,6 +68,9 @@ export function WorkerVerificationPage() {
   const [decisionError, setDecisionError] = useState<string | null>(null)
   const detailPanelRef = useRef<HTMLElement>(null)
 
+  // Also used directly as the header's refresh handler - a manual refresh
+  // blanks the page and shows the loading state the same way the initial
+  // load does, rather than quietly swapping data in behind a spinner.
   const loadApplications = useCallback(() => {
     setDataState('loading')
     getVerificationApplications({})
@@ -90,12 +92,9 @@ export function WorkerVerificationPage() {
   // accurate, not a pending+verified approximation.
   const tabCounts: VerificationTabCounts = useMemo(
     () => ({
-      pending: applications.filter(
-        (application) => application.status === 'pending' && !application.resubmissionRequested,
-      ).length,
+      pending: applications.filter((application) => application.status === 'pending').length,
       verified: applications.filter((application) => application.status === 'verified').length,
       rejected: applications.filter((application) => application.status === 'rejected').length,
-      resubmit: applications.filter((application) => application.resubmissionRequested).length,
       all: applications.length,
     }),
     [applications],
@@ -212,12 +211,8 @@ export function WorkerVerificationPage() {
   }
 
   const handleDecisionIntent = (nextDecision: VerificationDecisionKind) => {
-    if ((nextDecision === 'reject' || nextDecision === 'resubmission') && note.trim().length < 3) {
-      setNoteError(
-        nextDecision === 'reject'
-          ? 'Add a meaningful reason before rejecting this application.'
-          : 'Explain which documents or information must be resubmitted.',
-      )
+    if (nextDecision === 'reject' && note.trim().length < 3) {
+      setNoteError('Add a meaningful reason before rejecting this application.')
       document.getElementById('verification-admin-note')?.focus()
       return
     }
@@ -229,7 +224,6 @@ export function WorkerVerificationPage() {
   const applyLocalDecisionResult = (
     nextStatus: VerificationStatus,
     historyAction: VerificationHistoryAction,
-    nextResubmissionRequested: boolean,
   ) => {
     if (!selectedApplicationDetail) return
 
@@ -244,7 +238,7 @@ export function WorkerVerificationPage() {
     const updatedDetail: WorkerVerificationApplication = {
       ...selectedApplicationDetail,
       status: nextStatus,
-      resubmissionRequested: nextResubmissionRequested,
+      resubmissionRequested: false,
       history: [...selectedApplicationDetail.history, historyEntry],
     }
 
@@ -252,7 +246,7 @@ export function WorkerVerificationPage() {
     setApplications((current) =>
       current.map((application) =>
         application.id === selectedApplicationDetail.id
-          ? { ...application, status: nextStatus, resubmissionRequested: nextResubmissionRequested }
+          ? { ...application, status: nextStatus, resubmissionRequested: false }
           : application,
       ),
     )
@@ -275,7 +269,7 @@ export function WorkerVerificationPage() {
           decision: 'approve',
           note: note.trim() || undefined,
         })
-        applyLocalDecisionResult('verified', 'approved', false)
+        applyLocalDecisionResult('verified', 'approved')
         setDecision(null)
         setNote('')
         setNoteError('')
@@ -297,36 +291,6 @@ export function WorkerVerificationPage() {
       return
     }
 
-    if (decision === 'resubmission') {
-      setIsSubmittingDecision(true)
-      try {
-        await requestVerificationResubmission({
-          applicationId: selectedApplicationDetail.id,
-          decision: 'resubmission',
-          note: note.trim() || undefined,
-        })
-        applyLocalDecisionResult('pending', 'resubmission_requested', true)
-        setDecision(null)
-        setNote('')
-        setNoteError('')
-        setDecisionError(null)
-        setMessage({
-          kind: 'success',
-          text: `Resubmission requested from ${selectedApplicationDetail.name}.`,
-        })
-      } catch (error) {
-        setDecisionError(
-          extractErrorMessage(
-            error,
-            `Could not request resubmission from ${selectedApplicationDetail.name}. Please try again.`,
-          ),
-        )
-      } finally {
-        setIsSubmittingDecision(false)
-      }
-      return
-    }
-
     setIsSubmittingDecision(true)
     try {
       await rejectVerificationApplication({
@@ -334,7 +298,7 @@ export function WorkerVerificationPage() {
         decision: 'reject',
         note: note.trim() || undefined,
       })
-      applyLocalDecisionResult('rejected', 'rejected', false)
+      applyLocalDecisionResult('rejected', 'rejected')
       setDecision(null)
       setNote('')
       setNoteError('')
@@ -366,6 +330,7 @@ export function WorkerVerificationPage() {
       <AdminPageHeader
         title="Worker Verification"
         description="Review and verify workers who have submitted their documents."
+        onRefresh={loadApplications}
       />
 
       <div className="worker-verification-page">
@@ -414,7 +379,6 @@ export function WorkerVerificationPage() {
                 note={note}
                 noteError={noteError}
                 status={selectedApplicationDetail.status}
-                resubmissionRequested={selectedApplicationDetail.resubmissionRequested}
                 onNoteChange={(value) => {
                   setNote(value)
                   setNoteError('')

@@ -11,7 +11,6 @@ const tabs: Array<{ id: VerificationTab; label: string }> = [
   { id: 'pending', label: 'Pending' },
   { id: 'verified', label: 'Verified' },
   { id: 'rejected', label: 'Rejected' },
-  { id: 'resubmit', label: 'Resubmit' },
   { id: 'all', label: 'All' },
 ]
 

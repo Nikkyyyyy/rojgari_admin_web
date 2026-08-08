@@ -1,11 +1,10 @@
-import { MdCheck, MdClose, MdRefresh } from 'react-icons/md'
+import { MdCheck, MdClose } from 'react-icons/md'
 import type { VerificationDecisionKind, VerificationStatus } from '../../types/verification'
 
 interface VerificationActionSectionProps {
   note: string
   noteError: string
   status: VerificationStatus
-  resubmissionRequested: boolean
   onNoteChange: (note: string) => void
   onDecisionIntent: (decision: VerificationDecisionKind) => void
 }
@@ -16,7 +15,6 @@ export function VerificationActionSection({
   note,
   noteError,
   status,
-  resubmissionRequested,
   onNoteChange,
   onDecisionIntent,
 }: VerificationActionSectionProps) {
@@ -57,14 +55,6 @@ export function VerificationActionSection({
             >
               <MdClose aria-hidden="true" />
               Reject
-            </button>
-            <button
-              type="button"
-              className="verification-decision-button verification-decision-button--resubmit"
-              onClick={() => onDecisionIntent('resubmission')}
-            >
-              <MdRefresh aria-hidden="true" />
-              {resubmissionRequested ? 'Request Again' : 'Request Resubmission'}
             </button>
             <button
               type="button"
