@@ -5,6 +5,7 @@ import { setAccessToken, setRefreshToken } from '../api/tokenStore'
 import type {
   AdminLoginInput,
   AdminSessionUser,
+  AdminChangePasswordInput,
   AdminPasswordResetRequestInput,
   AdminResetCodeInput,
   AdminResetPasswordInput,
@@ -122,6 +123,43 @@ export async function createAdmin(input: AdminSignupInput): Promise<AdminCreateR
       }
       if (Object.keys(fieldErrors).length > 0) {
         throw new AdminCreateValidationError(fieldErrors)
+      }
+    }
+    throw error
+  }
+}
+
+export class AdminChangePasswordValidationError extends Error {
+  fieldErrors: Record<string, string>
+
+  constructor(fieldErrors: Record<string, string>) {
+    super(Object.values(fieldErrors)[0] ?? 'Validation failed.')
+    this.name = 'AdminChangePasswordValidationError'
+    this.fieldErrors = fieldErrors
+  }
+}
+
+/** PATCH /api/admin/change-password/ */
+export async function changeAdminPassword(input: AdminChangePasswordInput): Promise<void> {
+  try {
+    await axiosClient.patch('change-password/', {
+      old_password: input.currentPassword,
+      new_password: input.newPassword,
+      confirm_password: input.confirmPassword,
+    })
+  } catch (error) {
+    // Standard DRF field-error shape: {"old_password": ["Old password is incorrect."]},
+    // {"confirm_password": ["Passwords do not match."]}, or {"new_password": [<validator message>]}.
+    if (isAxiosError(error) && error.response?.status === 400) {
+      const data = error.response.data as Record<string, unknown>
+      const fieldErrors: Record<string, string> = {}
+      for (const [field, value] of Object.entries(data)) {
+        if (Array.isArray(value) && typeof value[0] === 'string') {
+          fieldErrors[field] = value[0]
+        }
+      }
+      if (Object.keys(fieldErrors).length > 0) {
+        throw new AdminChangePasswordValidationError(fieldErrors)
       }
     }
     throw error

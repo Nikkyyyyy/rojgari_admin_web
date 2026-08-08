@@ -1,6 +1,6 @@
 import { createContext } from 'react'
 import type { AdminProfile, AdminProfileUpdateInput } from '../types/admin'
-import type { AdminLoginInput } from '../types/auth'
+import type { AdminChangePasswordInput, AdminLoginInput } from '../types/auth'
 
 export interface AdminAuthContextValue {
   admin: AdminProfile | null
@@ -8,7 +8,7 @@ export interface AdminAuthContextValue {
   isInitializing: boolean
   signIn: (input: AdminLoginInput) => Promise<void>
   signOut: () => void
-  changePassword: (currentPassword: string, newPassword: string) => boolean
+  changePassword: (input: AdminChangePasswordInput) => Promise<void>
   updateProfile: (input: AdminProfileUpdateInput) => Promise<void>
 }
 

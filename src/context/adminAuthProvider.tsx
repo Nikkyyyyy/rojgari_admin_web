@@ -7,14 +7,14 @@ import {
   getStoredAdminProfile,
   setStoredAdminProfile,
 } from '../api/tokenStore'
-import { loginAdmin } from '../services/adminAuthService'
+import { changeAdminPassword, loginAdmin } from '../services/adminAuthService'
 import {
   loadAdminProfile,
   updateAdminProfile,
   updateAdminProfilePhoto,
 } from '../services/adminProfileService'
 import type { AdminProfile, AdminProfileUpdateInput } from '../types/admin'
-import type { AdminLoginInput } from '../types/auth'
+import type { AdminChangePasswordInput, AdminLoginInput } from '../types/auth'
 import { AdminAuthContext } from './adminAuthContext'
 
 function computeInitials(fullName: string): string {
@@ -106,10 +106,8 @@ export function AdminAuthProvider({ children }: AdminAuthProviderProps) {
     setAdmin(null)
   }, [])
 
-  const changePassword = useCallback((currentPassword: string, newPassword: string) => {
-    void currentPassword
-    void newPassword
-    return false // no backend endpoint yet
+  const changePassword = useCallback(async (input: AdminChangePasswordInput) => {
+    await changeAdminPassword(input)
   }, [])
 
   const updateProfile = useCallback(async (input: AdminProfileUpdateInput) => {

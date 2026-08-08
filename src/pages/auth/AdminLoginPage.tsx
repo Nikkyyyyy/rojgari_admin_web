@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { MdAdminPanelSettings, MdContentCopy, MdMailOutline } from 'react-icons/md'
+import { MdAdminPanelSettings, MdMailOutline } from 'react-icons/md'
 import { extractErrorMessage } from '../../api/extractErrorMessage'
 import { AuthCard } from '../../components/auth/AuthCard'
 import { AuthLayout } from '../../components/auth/AuthLayout'
@@ -12,7 +12,6 @@ import { FormField } from '../../components/auth/FormField'
 import { FormMessage } from '../../components/auth/FormMessage'
 import { PasswordField } from '../../components/auth/PasswordField'
 import { useAdminAuth } from '../../hooks/useAdminAuth'
-import { mockAdminCredentials } from '../../mocks/adminAuthMockData'
 import type { FormMessageState } from '../../types/auth'
 import { validateEmail, validatePassword } from '../../utils/authValidation'
 
@@ -23,6 +22,7 @@ interface LoginErrors {
 
 interface LoginLocationState {
   from?: string
+  passwordChanged?: boolean
 }
 
 export function AdminLoginPage() {
@@ -33,7 +33,11 @@ export function AdminLoginPage() {
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
   const [errors, setErrors] = useState<LoginErrors>({})
-  const [message, setMessage] = useState<FormMessageState | null>(null)
+  const [message, setMessage] = useState<FormMessageState | null>(() =>
+    (location.state as LoginLocationState | null)?.passwordChanged
+      ? { kind: 'success', text: 'Password changed successfully. Please sign in with your new password.' }
+      : null,
+  )
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -58,13 +62,6 @@ export function AdminLoginPage() {
     }
   }
 
-  const fillDemoCredentials = () => {
-    setEmail(mockAdminCredentials.email)
-    setPassword(mockAdminCredentials.password)
-    setErrors({})
-    setMessage({ kind: 'info', text: 'Demo credentials filled. Select Sign In to continue.' })
-  }
-
   return (
     <AuthLayout>
       <AuthCard>
@@ -73,27 +70,6 @@ export function AdminLoginPage() {
           title="Admin Login"
           description="Sign in to manage the Rojgari platform."
         />
-        <section className="demo-credentials" aria-labelledby="demo-credentials-title">
-          <div>
-            <strong id="demo-credentials-title">Demo admin access</strong>
-            <span>Use these local credentials to preview the complete admin flow.</span>
-          </div>
-          <dl>
-            <div>
-              <dt>Email</dt>
-              <dd>{mockAdminCredentials.email}</dd>
-            </div>
-            <div>
-              <dt>Password</dt>
-              <dd>{mockAdminCredentials.password}</dd>
-            </div>
-          </dl>
-          <button type="button" onClick={fillDemoCredentials}>
-            <MdContentCopy aria-hidden="true" />
-            Use demo credentials
-          </button>
-          <small>Demo login is kept in memory only and resets when the page is refreshed.</small>
-        </section>
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <FormField
             label="Email Address"

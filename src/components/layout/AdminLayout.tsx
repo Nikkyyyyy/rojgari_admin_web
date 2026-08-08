@@ -93,7 +93,8 @@ export function AdminLayout() {
 
   const savePassword = () => {
     setActiveModal(null)
-    setNotice({ text: 'Password updated for this demo session.' })
+    signOut()
+    navigate('/login', { replace: true, state: { passwordChanged: true } })
   }
 
   const displayedAdmin = admin ?? mockAdminProfile

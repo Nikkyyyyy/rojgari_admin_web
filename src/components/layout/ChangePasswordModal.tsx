@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { AdminChangePasswordValidationError } from '../../services/adminAuthService'
+import type { AdminChangePasswordInput } from '../../types/auth'
 import { PasswordField } from '../auth/PasswordField'
 import { validateConfirmation, validatePassword } from '../../utils/authValidation'
 import { AdminModal } from './AdminModal'
 
 interface ChangePasswordModalProps {
   onClose: () => void
-  onSave: (currentPassword: string, newPassword: string) => boolean
+  onSave: (input: AdminChangePasswordInput) => Promise<void>
   onSaved: () => void
 }
 
@@ -21,30 +23,44 @@ export function ChangePasswordModal({ onClose, onSave, onSaved }: ChangePassword
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [errors, setErrors] = useState<PasswordErrors>({})
+  const [isSaving, setIsSaving] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   const clearError = (field: keyof PasswordErrors) => {
     setErrors((current) => ({ ...current, [field]: undefined }))
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const nextErrors = {
       currentPassword: currentPassword ? '' : 'Current password is required.',
-      newPassword: validatePassword(newPassword),
+      newPassword:
+        validatePassword(newPassword) ||
+        (newPassword === currentPassword ? 'New password must be different from your current password.' : ''),
       confirmPassword: validateConfirmation(confirmPassword, newPassword),
     }
     setErrors(nextErrors)
     if (Object.values(nextErrors).some(Boolean)) return
 
-    if (!onSave(currentPassword, newPassword)) {
-      setErrors((current) => ({ ...current, currentPassword: 'Current password is incorrect.' }))
-      return
+    setIsSaving(true)
+    setSubmitError(null)
+    try {
+      await onSave({ currentPassword, newPassword, confirmPassword })
+      onSaved()
+    } catch (error) {
+      if (error instanceof AdminChangePasswordValidationError) {
+        const { old_password: oldPasswordError, new_password: newPasswordError, confirm_password: confirmPasswordError } = error.fieldErrors
+        setErrors({
+          currentPassword: oldPasswordError,
+          newPassword: newPasswordError,
+          confirmPassword: confirmPasswordError,
+        })
+        return
+      }
+      setSubmitError(error instanceof Error ? error.message : 'Could not change your password.')
+    } finally {
+      setIsSaving(false)
     }
-
-    // BACKEND INTEGRATION TODO:
-    // Submit current and new passwords through the approved protected password
-    // endpoint. The frontend demo updates only its current in-memory password.
-    onSaved()
   }
 
   return (
@@ -54,16 +70,21 @@ export function ChangePasswordModal({ onClose, onSave, onSaved }: ChangePassword
       onClose={onClose}
       footer={
         <>
-          <button type="button" className="admin-button admin-button--secondary" onClick={onClose}>
+          <button type="button" className="admin-button admin-button--secondary" onClick={onClose} disabled={isSaving}>
             Cancel
           </button>
-          <button type="submit" form="change-admin-password-form" className="admin-button admin-button--primary">
-            Update Password
+          <button type="submit" form="change-admin-password-form" className="admin-button admin-button--primary" disabled={isSaving}>
+            {isSaving ? 'Updating…' : 'Update Password'}
           </button>
         </>
       }
     >
       <form id="change-admin-password-form" className="change-password-form" onSubmit={handleSubmit} noValidate>
+        {submitError && (
+          <p className="profile-edit-form__error" role="alert">
+            {submitError}
+          </p>
+        )}
         <PasswordField
           label="Current Password"
           name="current-admin-password"
@@ -98,9 +119,6 @@ export function ChangePasswordModal({ onClose, onSave, onSaved }: ChangePassword
           autoComplete="new-password"
           error={errors.confirmPassword}
         />
-        <p className="change-password-form__note">
-          Demo only: the new password works until the page is refreshed.
-        </p>
       </form>
     </AdminModal>
   )

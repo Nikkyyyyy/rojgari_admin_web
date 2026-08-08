@@ -54,3 +54,9 @@ export interface AdminVerifyOtpInput {
 export interface AdminVerifyOtpResponse {
   message: string
 }
+
+export interface AdminChangePasswordInput {
+  currentPassword: string
+  newPassword: string
+  confirmPassword: string
+}
