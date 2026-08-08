@@ -34,7 +34,6 @@ export interface WorkerListItem {
   phone: string
   email: string
   address: string
-  primarySkill: WorkerSkill
   skills: WorkerSkill[]
   yearsOfExperience: number
   verificationStatus: VerificationStatus

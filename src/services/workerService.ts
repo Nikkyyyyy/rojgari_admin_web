@@ -74,7 +74,6 @@ interface AllWorkersApiItem {
   email: string
   profile_photo: string | null
   skills: string[]
-  primary_skill: string
   years_of_experience: number
   verification_status: WorkerListItem['verificationStatus']
   submitted_on: string
@@ -103,7 +102,6 @@ function mapWorkerListItem(worker: AllWorkersApiItem): WorkerListItem {
     phone: worker.phone_number,
     email: worker.email,
     address: '',
-    primarySkill: toWorkerSkill(worker.primary_skill),
     skills: worker.skills.map(toWorkerSkill),
     yearsOfExperience: worker.years_of_experience,
     verificationStatus: worker.verification_status,
@@ -169,7 +167,6 @@ interface WorkerDetailApiItem {
   average_rating: string
   total_reviews: number
   skills: string[]
-  primary_skill: string
   profile_photo: string | null
   citizenship_front: string | null
   citizenship_back: string | null
@@ -189,7 +186,6 @@ function mapWorkerDetail(worker: WorkerDetailApiItem): WorkerListItem {
     phone: worker.phone_number,
     email: worker.email,
     address: worker.permanent_address,
-    primarySkill: toWorkerSkill(worker.primary_skill),
     skills: worker.skills.map(toWorkerSkill),
     yearsOfExperience: worker.years_of_experience,
     verificationStatus: worker.verification_status,
