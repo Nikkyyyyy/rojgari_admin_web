@@ -17,12 +17,7 @@ interface BookingsTableProps {
 
 function PersonCell({ person }: { person: BookingListItem['customer'] | null }) {
   if (!person) {
-    return (
-      <span className="booking-person booking-person--unassigned">
-        <span className="booking-avatar">--</span>
-        <span><strong>Unassigned</strong><small>No worker yet</small></span>
-      </span>
-    )
+    return <span className="booking-person booking-person--unassigned">--</span>
   }
   return <span className="booking-person"><span className="booking-avatar">{person.initials}</span><span><strong>{person.name}</strong><small>{person.phone}</small></span></span>
 }

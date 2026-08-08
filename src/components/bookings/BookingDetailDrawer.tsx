@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { MdClose, MdEmail, MdLocationOn, MdPhone } from 'react-icons/md'
+import { MdClose, MdDescription, MdEmail, MdLocationOn, MdPhone } from 'react-icons/md'
 import { AdminDataStatePanel } from '../layout/AdminDataStatePanel'
 import type { AdminDataState } from '../layout/AdminDataStatePanel'
 import type { BookingDetail, BookingMedia } from '../../types/booking'
@@ -67,8 +67,7 @@ export function BookingDetailDrawer({ bookingId, booking, state, onClose, onRetr
                 )}
               </section>
 
-              <section className="booking-detail-section"><h3>Service Information</h3><p>{booking.serviceDescription}</p><p className="booking-location"><MdLocationOn aria-hidden="true" /> {booking.location}</p></section>
-
+              <section className="booking-detail-section"><h3>Service Information</h3><p className="booking-description"><MdDescription aria-hidden="true" /> {booking.serviceDescription}</p><p className="booking-location"><MdLocationOn aria-hidden="true" /> {booking.location}</p></section>
               <section className="booking-detail-section"><h3>Attached Images</h3><div className="booking-media-grid">{booking.media.map((media) => <button key={media.id} type="button" onClick={() => onPreviewMedia(media)} aria-label={`Preview ${media.label}`}><img src={media.src} alt="" /><span>{media.label}</span></button>)}</div></section>
               <section className="booking-detail-section"><h3>Booking Timeline</h3><BookingTimeline steps={booking.timeline} /></section>
             </>
