@@ -1,45 +1,42 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { MdArrowBack, MdLockReset, MdMailOutline } from 'react-icons/md'
+import { extractErrorMessage } from '../../api/extractErrorMessage'
 import { AuthCard } from '../../components/auth/AuthCard'
 import { AuthLayout } from '../../components/auth/AuthLayout'
 import { AuthPageHeader } from '../../components/auth/AuthPageHeader'
 import { AuthSubmitButton } from '../../components/auth/AuthSubmitButton'
 import { FormField } from '../../components/auth/FormField'
 import { FormMessage } from '../../components/auth/FormMessage'
+import { requestAdminPasswordReset } from '../../services/adminAuthService'
 import type { FormMessageState } from '../../types/auth'
 import { validateEmail } from '../../utils/authValidation'
 
 export function AdminForgotPasswordPage() {
+  const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [emailError, setEmailError] = useState('')
   const [message, setMessage] = useState<FormMessageState | null>(null)
-  const [isValidated, setIsValidated] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const nextError = validateEmail(email)
     setEmailError(nextError)
     setMessage(null)
-    setIsValidated(false)
     if (nextError) return
 
-    // BACKEND INTEGRATION TODO:
-    // Send the email address to the approved password-recovery endpoint.
-    // The backend must:
-    // 1. Confirm whether recovery is allowed.
-    // 2. Generate a secure short-lived reset code or token.
-    // 3. Send it using the configured email or SMS provider.
-    // 4. Apply rate limiting.
-    // 5. Avoid exposing whether an account exists where required.
-    //
-    // The frontend should display the backend-approved neutral message.
-    setIsValidated(true)
-    setMessage({
-      kind: 'success',
-      text: 'Reset request validated. Email delivery requires backend integration.',
-    })
+    const trimmedEmail = email.trim()
+    setIsSubmitting(true)
+    try {
+      const result = await requestAdminPasswordReset({ email: trimmedEmail })
+      navigate('/verify-reset-code', { state: { email: trimmedEmail, expiresIn: result.expiresIn } })
+    } catch (error) {
+      setMessage({ kind: 'error', text: extractErrorMessage(error, 'Could not send the reset code.') })
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -48,7 +45,7 @@ export function AdminForgotPasswordPage() {
         <AuthPageHeader
           icon={<MdLockReset />}
           title="Forgot Password?"
-          description="Enter your admin email address and we will send password recovery instructions after backend integration."
+          description="Enter your admin email address and we will send a password recovery code."
         />
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <FormField
@@ -60,7 +57,6 @@ export function AdminForgotPasswordPage() {
               setEmail(event.target.value)
               setEmailError('')
               setMessage(null)
-              setIsValidated(false)
             }}
             placeholder="Enter your admin email"
             autoComplete="email"
@@ -68,15 +64,7 @@ export function AdminForgotPasswordPage() {
             error={emailError}
           />
           <FormMessage message={message} />
-          <AuthSubmitButton>Send Reset Code</AuthSubmitButton>
-          {isValidated && (
-            <div className="demo-action">
-              <p>Frontend demonstration: this link only previews the next recovery screen.</p>
-              <Link className="secondary-action" to="/verify-reset-code">
-                Continue to verification
-              </Link>
-            </div>
-          )}
+          <AuthSubmitButton isProcessing={isSubmitting}>Send Reset Code</AuthSubmitButton>
         </form>
         <Link className="auth-back-link" to="/login">
           <MdArrowBack aria-hidden="true" /> Back to Sign In

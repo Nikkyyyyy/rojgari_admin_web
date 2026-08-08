@@ -1,6 +1,11 @@
-import { isAxiosError } from 'axios'
+import axios, { isAxiosError } from 'axios'
 import axiosClient from '../api/axiosClient'
 import { setAccessToken, setRefreshToken } from '../api/tokenStore'
+
+// Forgot-password endpoints live under /api/auth/ (not /api/admin/, which
+// axiosClient is scoped to) and never require a Bearer token, so they use a
+// plain axios call with a full URL - same approach as refreshAccessToken.
+const AUTH_API_BASE_URL = import.meta.env.VITE_AUTH_API_BASE_URL
 
 import type {
   AdminLoginInput,
@@ -56,25 +61,112 @@ export async function loginAdmin(input: AdminLoginInput): Promise<AdminSessionUs
   }
 }
 
+interface ForgotPasswordApiResponse {
+  success: boolean
+  message: string
+  expires_in: number
+}
+
+export interface AdminForgotPasswordResult {
+  message: string
+  expiresIn: number
+}
+
+/** POST /api/auth/forgot-password/ */
 export async function requestAdminPasswordReset(
   input: AdminPasswordResetRequestInput,
-): Promise<never> {
-  void input
-  throw new AdminAuthServiceNotImplementedError('Admin password recovery')
+): Promise<AdminForgotPasswordResult> {
+  const response = await axios.post<ForgotPasswordApiResponse>(`${AUTH_API_BASE_URL}forgot-password/`, {
+    email: input.email,
+  })
+  return { message: response.data.message, expiresIn: response.data.expires_in }
 }
 
-export async function verifyAdminResetCode(
-  input: AdminResetCodeInput,
-): Promise<never> {
-  void input
-  throw new AdminAuthServiceNotImplementedError('Admin reset-code verification')
+export class AdminResendOtpCooldownError extends Error {
+  remainingSeconds: number
+
+  constructor(message: string, remainingSeconds: number) {
+    super(message)
+    this.name = 'AdminResendOtpCooldownError'
+    this.remainingSeconds = remainingSeconds
+  }
 }
 
-export async function resetAdminPassword(
-  input: AdminResetPasswordInput,
-): Promise<never> {
-  void input
-  throw new AdminAuthServiceNotImplementedError('Admin password reset')
+/** POST /api/auth/forgot-password/resend-otp/ */
+export async function resendAdminPasswordResetOtp(
+  input: AdminPasswordResetRequestInput,
+): Promise<AdminForgotPasswordResult> {
+  try {
+    const response = await axios.post<ForgotPasswordApiResponse>(
+      `${AUTH_API_BASE_URL}forgot-password/resend-otp/`,
+      { email: input.email },
+    )
+    return { message: response.data.message, expiresIn: response.data.expires_in }
+  } catch (error) {
+    // The "previous OTP still valid" case carries a countdown the caller can
+    // surface directly, distinct from every other (plain-message) failure.
+    if (isAxiosError(error) && error.response?.status === 400) {
+      const data = error.response.data as { message?: string; remaining_seconds?: number }
+      if (typeof data.remaining_seconds === 'number') {
+        throw new AdminResendOtpCooldownError(
+          data.message ?? 'Please wait before requesting another OTP.',
+          data.remaining_seconds,
+        )
+      }
+    }
+    throw error
+  }
+}
+
+/** POST /api/auth/forgot-password/verify-otp/ */
+export async function verifyAdminResetCode(input: AdminResetCodeInput): Promise<void> {
+  await axios.post(`${AUTH_API_BASE_URL}forgot-password/verify-otp/`, {
+    email: input.email,
+    otp: input.code,
+  })
+}
+
+export class AdminResetPasswordValidationError extends Error {
+  fieldErrors: Record<string, string>
+
+  constructor(fieldErrors: Record<string, string>) {
+    super(Object.values(fieldErrors)[0] ?? 'Validation failed.')
+    this.name = 'AdminResetPasswordValidationError'
+    this.fieldErrors = fieldErrors
+  }
+}
+
+/**
+ * POST /api/auth/reset-password/ - must be called after verifyAdminResetCode
+ * succeeds. Errors come in two shapes: DRF field-array errors for
+ * confirm_password/new_password (mapped to form fields here), and flat
+ * {success, message} errors for stale-flow cases (OTP not verified/expired,
+ * no pending request, account not found) - those fall through to the
+ * generic extractErrorMessage path instead, since there's no single field
+ * to blame for them.
+ */
+export async function resetAdminPassword(input: AdminResetPasswordInput): Promise<void> {
+  try {
+    await axios.post(`${AUTH_API_BASE_URL}reset-password/`, {
+      email: input.email,
+      new_password: input.password,
+      confirm_password: input.confirmPassword,
+    })
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 400) {
+      const data = error.response.data as Record<string, unknown>
+      const fieldErrors: Record<string, string> = {}
+      for (const [field, value] of Object.entries(data)) {
+        if (Array.isArray(value) && typeof value[0] === 'string') {
+          fieldErrors[field] = value[0]
+        }
+      }
+      if (Object.keys(fieldErrors).length > 0) {
+        throw new AdminResetPasswordValidationError(fieldErrors)
+      }
+    }
+    throw error
+  }
 }
 
 export class AdminCreateValidationError extends Error {

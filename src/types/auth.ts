@@ -16,10 +16,12 @@ export interface AdminPasswordResetRequestInput {
 }
 
 export interface AdminResetCodeInput {
+  email: string
   code: string
 }
 
 export interface AdminResetPasswordInput {
+  email: string
   password: string
   confirmPassword: string
 }

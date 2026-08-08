@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { MdArrowBack, MdMarkEmailRead } from 'react-icons/md'
+import { extractErrorMessage } from '../../api/extractErrorMessage'
 import { AuthCard } from '../../components/auth/AuthCard'
 import { AuthLayout } from '../../components/auth/AuthLayout'
 import { AuthPageHeader } from '../../components/auth/AuthPageHeader'
@@ -9,51 +10,83 @@ import { AuthSubmitButton } from '../../components/auth/AuthSubmitButton'
 import { FormMessage } from '../../components/auth/FormMessage'
 import { OtpInput } from '../../components/auth/OtpInput'
 import { OtpResendControl } from '../../components/auth/OtpResendControl'
+import {
+  AdminResendOtpCooldownError,
+  resendAdminPasswordResetOtp,
+  verifyAdminResetCode,
+} from '../../services/adminAuthService'
 import type { FormMessageState } from '../../types/auth'
 import { validateResetCode } from '../../utils/authValidation'
 
+interface VerifyResetCodeLocationState {
+  email?: string
+  expiresIn?: number
+}
+
 export function AdminVerifyResetCodePage() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { email, expiresIn } = (location.state as VerifyResetCodeLocationState | null) ?? {}
+
   const [code, setCode] = useState('')
   const [codeError, setCodeError] = useState('')
   const [message, setMessage] = useState<FormMessageState | null>(null)
-  const [isValidated, setIsValidated] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [isTimerPaused, setIsTimerPaused] = useState(false)
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  if (!email) {
+    return (
+      <AuthLayout>
+        <AuthCard>
+          <AuthPageHeader
+            icon={<MdMarkEmailRead />}
+            title="Verify Reset Code"
+            description="Start the password recovery process again to receive a verification code."
+          />
+          <Link className="secondary-action" to="/forgot-password">
+            Go to Forgot Password
+          </Link>
+          <Link className="auth-back-link" to="/login">
+            <MdArrowBack aria-hidden="true" /> Back to Sign In
+          </Link>
+        </AuthCard>
+      </AuthLayout>
+    )
+  }
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const nextError = validateResetCode(code)
     setCodeError(nextError)
     setMessage(null)
-    setIsValidated(false)
     if (nextError) return
 
-    // BACKEND INTEGRATION TODO:
-    // Verify the reset code or token with the backend.
-    // The backend must validate:
-    // - code ownership
-    // - expiration
-    // - attempt limits
-    // - one-time usage
-    //
-    // Only navigate to reset-password after the backend confirms success.
-    // Do not trust frontend-only code validation.
-    setIsTimerPaused(true)
-    setIsValidated(true)
-    setMessage({
-      kind: 'success',
-      text: 'Verification code format accepted. Backend verification pending.',
-    })
+    setIsSubmitting(true)
+    try {
+      await verifyAdminResetCode({ email, code })
+      setIsTimerPaused(true)
+      navigate('/reset-password', { state: { email } })
+    } catch (error) {
+      setMessage({ kind: 'error', text: extractErrorMessage(error, 'Could not verify the code.') })
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
-  const handleResend = () => {
-    // BACKEND INTEGRATION TODO:
-    // Request a new reset code from the backend.
-    // Respect backend cooldown and rate-limit information.
+  const handleResend = async () => {
     setCode('')
     setCodeError('')
-    setMessage({ kind: 'info', text: 'Code resend requires backend integration.' })
-    setIsValidated(false)
-    setIsTimerPaused(false)
+    setMessage(null)
+    try {
+      await resendAdminPasswordResetOtp({ email })
+      setMessage({ kind: 'info', text: 'A new code has been sent to your email.' })
+    } catch (error) {
+      if (error instanceof AdminResendOtpCooldownError) {
+        setMessage({ kind: 'info', text: error.message })
+        return
+      }
+      setMessage({ kind: 'error', text: extractErrorMessage(error, 'Could not resend the code.') })
+    }
   }
 
   return (
@@ -62,7 +95,7 @@ export function AdminVerifyResetCodePage() {
         <AuthPageHeader
           icon={<MdMarkEmailRead />}
           title="Verify Reset Code"
-          description="Enter the verification code sent to the admin email."
+          description={`Enter the verification code sent to ${email}.`}
         />
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <div className="otp-section">
@@ -73,25 +106,16 @@ export function AdminVerifyResetCodePage() {
                 setCode(nextCode)
                 setCodeError('')
                 setMessage(null)
-                setIsValidated(false)
               }}
               error={codeError}
             />
           </div>
           <div className="verify-actions">
-            <OtpResendControl onResend={handleResend} paused={isTimerPaused} />
+            <OtpResendControl onResend={handleResend} durationSeconds={expiresIn ?? 180} paused={isTimerPaused} />
             <Link to="/forgot-password">Change Email</Link>
           </div>
           <FormMessage message={message} />
-          <AuthSubmitButton>Verify Code</AuthSubmitButton>
-          {isValidated && (
-            <div className="demo-action">
-              <p>Frontend demonstration: backend verification is required in production.</p>
-              <Link className="secondary-action" to="/reset-password">
-                Continue to reset password
-              </Link>
-            </div>
-          )}
+          <AuthSubmitButton isProcessing={isSubmitting}>Verify Code</AuthSubmitButton>
         </form>
         <Link className="auth-back-link" to="/login">
           <MdArrowBack aria-hidden="true" /> Back to Sign In
