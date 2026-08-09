@@ -637,6 +637,21 @@
   color: var(--color-primary);
 }
 
+.worker-detail-drawer__topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.worker-drawer-refresh-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.worker-drawer-refresh-button--spinning svg {
+  animation: admin-page-header-refresh-spin 0.8s linear infinite;
+}
+
 .worker-detail-drawer__content {
   min-height: 0;
   padding: 1.1rem;

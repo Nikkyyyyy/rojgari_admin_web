@@ -7,6 +7,7 @@ import {
   MdEmail,
   MdOutlineWorkHistory,
   MdPhone,
+  MdRefresh,
   MdStar,
 } from 'react-icons/md'
 import type { WorkerListItem } from '../../types/worker'
@@ -21,6 +22,7 @@ interface WorkerDetailDrawerProps {
   isLoading?: boolean
   errorMessage?: string | null
   onClose: () => void
+  onRefresh: () => void
 }
 
 const focusableSelector =
@@ -31,6 +33,7 @@ export function WorkerDetailDrawer({
   isLoading = false,
   errorMessage = null,
   onClose,
+  onRefresh,
 }: WorkerDetailDrawerProps) {
   const titleId = useId()
   const drawerRef = useRef<HTMLElement>(null)
@@ -101,9 +104,20 @@ export function WorkerDetailDrawer({
             <span>Worker Profile</span>
             <strong id={titleId}>Worker Details</strong>
           </div>
-          <button ref={closeButtonRef} type="button" onClick={onClose} aria-label="Close worker details">
-            <MdClose aria-hidden="true" />
-          </button>
+          <span className="worker-detail-drawer__topbar-actions">
+            <button
+              type="button"
+              className={`worker-drawer-refresh-button${isLoading ? ' worker-drawer-refresh-button--spinning' : ''}`}
+              onClick={onRefresh}
+              disabled={isLoading}
+              aria-label={isLoading ? 'Refreshing' : 'Refresh'}
+            >
+              <MdRefresh aria-hidden="true" />
+            </button>
+            <button ref={closeButtonRef} type="button" onClick={onClose} aria-label="Close worker details">
+              <MdClose aria-hidden="true" />
+            </button>
+          </span>
         </header>
 
         <div className="worker-detail-drawer__content">

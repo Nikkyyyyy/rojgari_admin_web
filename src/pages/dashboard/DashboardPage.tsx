@@ -5,6 +5,7 @@ import { RecentActivityPanel } from '../../components/dashboard/RecentActivityPa
 import { AdminDataStatePanel } from '../../components/layout/AdminDataStatePanel'
 import type { AdminDataState } from '../../components/layout/AdminDataStatePanel'
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader'
+import { useAdminAuth } from '../../hooks/useAdminAuth'
 import { recentAdminActivities } from '../../mocks/dashboardMockData'
 import {
   getCachedDashboardSummary,
@@ -18,6 +19,8 @@ import type {
 } from '../../types/dashboard'
 
 export function DashboardPage() {
+  const { admin } = useAdminAuth()
+
   // BACKEND INTEGRATION TODO:
   // Recent Activity still has no backend endpoint to source real data from.
 
@@ -87,7 +90,7 @@ export function DashboardPage() {
     <>
       <AdminPageHeader
         title="Dashboard"
-        description="Welcome back, Admin"
+        description={`Welcome back, ${admin?.name ?? 'Admin'}`}
         onRefresh={handleRefresh}
         isRefreshing={statsState === 'loading' || pendingState === 'loading'}
       />

@@ -130,7 +130,7 @@ export function WorkersPage() {
   const [workerDetailLoading, setWorkerDetailLoading] = useState(false)
   const [workerDetailError, setWorkerDetailError] = useState<string | null>(null)
 
-  useEffect(() => {
+  const loadWorkerDetail = useCallback(() => {
     if (!selectedWorkerId) return
     let active = true
     setWorkerDetailLoading(true)
@@ -151,6 +151,10 @@ export function WorkersPage() {
       active = false
     }
   }, [selectedWorkerId])
+
+  useEffect(() => {
+    return loadWorkerDetail()
+  }, [loadWorkerDetail])
 
   const updateFilters = (nextFilters: WorkerListFilters) => {
     setFilters(nextFilters)
@@ -293,6 +297,7 @@ export function WorkersPage() {
           isLoading={workerDetailLoading}
           errorMessage={workerDetailError}
           onClose={() => setSelectedWorkerId(null)}
+          onRefresh={loadWorkerDetail}
         />
       )}
 
