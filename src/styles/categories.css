@@ -123,6 +123,7 @@
 .categories-table th:nth-child(4) { width: 5rem; }   /* Order */
 .categories-table th:nth-child(5) { width: 30%; }    /* Description */
 .categories-table th:nth-child(6) { width: 10rem; }  /* Total Workers */
+.categories-table th:nth-child(7) { width: 7rem; } /* Status */
 .categories-table th:last-child,
 .categories-table td:last-child { width: 8.5rem; text-align: right; }
 
@@ -177,8 +178,36 @@
 
 .category-action--edit { color: var(--color-primary); }
 .category-action--edit:hover { background: var(--color-light-purple); }
-.category-action--delete { color: var(--color-danger); }
-.category-action--delete:hover { background: #fff0ef; }
+.category-action--toggle { color: var(--color-primary); }
+.category-action--toggle:hover { background: var(--color-light-purple); }
+
+.category-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.58rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.category-status-badge::before {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.category-status-badge--active {
+  background: #e4f7ee;
+  color: #128054;
+}
+
+.category-status-badge--inactive {
+  background: #f1eff5;
+  color: var(--color-text-secondary);
+}
 
 .categories-mobile-list { display: none; }
 

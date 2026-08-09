@@ -1,4 +1,4 @@
-import { MdCategory, MdDeleteOutline, MdEdit } from 'react-icons/md'
+import { MdCategory, MdEdit, MdToggleOff, MdToggleOn } from 'react-icons/md'
 import type { ServiceCategory } from '../../types/category'
 import { CategoryIcon } from '../../utils/categoryIconResolver'
 
@@ -6,23 +6,40 @@ interface CategoryListProps {
   categories: ServiceCategory[]
   startIndex: number
   onEdit: (category: ServiceCategory) => void
-  onDelete: (category: ServiceCategory) => void
+  onToggleActive: (category: ServiceCategory) => void
 }
 
-function CategoryActions({ category, onEdit, onDelete }: Omit<CategoryListProps, 'categories' | 'startIndex'> & { category: ServiceCategory }) {
+function CategoryActions({
+  category,
+  onEdit,
+  onToggleActive,
+}: Omit<CategoryListProps, 'categories' | 'startIndex'> & { category: ServiceCategory }) {
   return (
     <div className="category-actions">
       <button type="button" className="category-action category-action--edit" onClick={() => onEdit(category)} aria-label={`Edit ${category.name}`}>
         <MdEdit aria-hidden="true" />
       </button>
-      <button type="button" className="category-action category-action--delete" onClick={() => onDelete(category)} aria-label={`Delete ${category.name}`}>
-        <MdDeleteOutline aria-hidden="true" />
+      <button
+        type="button"
+        className="category-action category-action--toggle"
+        onClick={() => onToggleActive(category)}
+        aria-label={category.isActive ? `Deactivate ${category.name}` : `Activate ${category.name}`}
+      >
+        {category.isActive ? <MdToggleOn aria-hidden="true" /> : <MdToggleOff aria-hidden="true" />}
       </button>
     </div>
   )
 }
 
-export function CategoryList({ categories, startIndex, onEdit, onDelete }: CategoryListProps) {
+function StatusBadge({ isActive }: { isActive: boolean }) {
+  return (
+    <span className={`category-status-badge category-status-badge--${isActive ? 'active' : 'inactive'}`}>
+      {isActive ? 'Active' : 'Inactive'}
+    </span>
+  )
+}
+
+export function CategoryList({ categories, startIndex, onEdit, onToggleActive }: CategoryListProps) {
   if (categories.length === 0) {
     return (
       <div className="categories-empty" role="status">
@@ -46,6 +63,7 @@ export function CategoryList({ categories, startIndex, onEdit, onDelete }: Categ
               <th scope="col">Order</th>
               <th scope="col">Description</th>
               <th scope="col">Total Workers</th>
+              <th scope="col">Status</th>
               <th scope="col">Actions</th>
             </tr>
           </thead>
@@ -58,7 +76,8 @@ export function CategoryList({ categories, startIndex, onEdit, onDelete }: Categ
                 <td>{category.displayOrder}</td>
                 <td>{category.description}</td>
                 <td>{category.workerCount}</td>
-                <td><CategoryActions category={category} onEdit={onEdit} onDelete={onDelete} /></td>
+                <td><StatusBadge isActive={category.isActive} /></td>
+                <td><CategoryActions category={category} onEdit={onEdit} onToggleActive={onToggleActive} /></td>
               </tr>
             ))}
           </tbody>
@@ -74,6 +93,7 @@ export function CategoryList({ categories, startIndex, onEdit, onDelete }: Categ
                 <strong>{category.name}</strong>
                 <span>#{startIndex + index + 1}</span>
               </div>
+              <StatusBadge isActive={category.isActive} />
             </header>
             <p>{category.description}</p>
             <dl>
@@ -81,7 +101,7 @@ export function CategoryList({ categories, startIndex, onEdit, onDelete }: Categ
               <div><dt>Order</dt><dd>{category.displayOrder}</dd></div>
               <div><dt>Icon Key</dt><dd>{category.iconName}</dd></div>
             </dl>
-            <CategoryActions category={category} onEdit={onEdit} onDelete={onDelete} />
+            <CategoryActions category={category} onEdit={onEdit} onToggleActive={onToggleActive} />
           </article>
         ))}
       </div>

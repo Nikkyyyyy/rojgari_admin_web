@@ -18,6 +18,7 @@ function mapFromApi(item: CategoryApiItem): ServiceCategory {
     iconName: normalizeFlutterIconName(item.icon),
     displayOrder: item.display_order,
     workerCount: item.total_workers,
+    isActive: item.is_active,
   }
 }
 
@@ -79,22 +80,18 @@ export async function updateCategory(
 }
 
 /**
- * DELETE /api/admin/categories/{id}/ — hard delete.
- *
- * The category (a Skill) is referenced by bookings via a PROTECT foreign key,
- * so deleting one that any booking has used is refused by the backend. Until
- * the backend returns a clean 409 for that case, it currently surfaces as a
- * 500; either way we map it to a friendly "in use" message here.
+ * PATCH /api/admin/categories/{id}/ — toggles active/inactive only, without
+ * touching name/description/icon/order.
  */
-export async function deleteCategory(categoryId: string): Promise<void> {
+export async function setCategoryActive(categoryId: string, isActive: boolean): Promise<ServiceCategory> {
   try {
-    await axiosClient.delete(categoryPath(categoryId))
+    const response = await axiosClient.patch<CategoryApiItem>(categoryPath(categoryId), {
+      is_active: isActive,
+    })
+    return mapFromApi(response.data)
   } catch (error) {
     throw new Error(
-      extractErrorMessage(
-        error,
-        'This category is in use by existing bookings and cannot be deleted.',
-      ),
+      extractErrorMessage(error, "Unable to update this category's status."),
       { cause: error },
     )
   }

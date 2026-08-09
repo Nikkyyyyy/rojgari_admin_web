@@ -4,11 +4,11 @@ import { BookingPagination } from '../../components/bookings/BookingPagination'
 import { CategoryFormModal } from '../../components/categories/CategoryFormModal'
 import { CategoryList } from '../../components/categories/CategoryList'
 import { CategoryToolbar } from '../../components/categories/CategoryToolbar'
-import { DeleteCategoryDialog } from '../../components/categories/DeleteCategoryDialog'
 import { AdminDataStatePanel } from '../../components/layout/AdminDataStatePanel'
 import type { AdminDataState } from '../../components/layout/AdminDataStatePanel'
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader'
-import { createCategory, deleteCategory, getCategories, updateCategory } from '../../services/categoryService'
+import { createCategory, getCategories, setCategoryActive, updateCategory } from '../../services/categoryService'
+import { CategoryStatusDialog } from '../../components/categories/CategoryStatusDialog'
 import type { CategoryFormValues, ServiceCategory } from '../../types/category'
 import '../../styles/categories.css'
 
@@ -21,12 +21,33 @@ export function CategoriesPage() {
   const [currentPage, setCurrentPage] = useState(1)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingCategory, setEditingCategory] = useState<ServiceCategory | null>(null)
-  const [deletingCategory, setDeletingCategory] = useState<ServiceCategory | null>(null)
   const [dataState, setDataState] = useState<AdminDataState>('loading')
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
-  const [isDeleting, setIsDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [togglingCategory, setTogglingCategory] = useState<ServiceCategory | null>(null)
+const [isTogglingStatus, setIsTogglingStatus] = useState(false)
+const [toggleError, setToggleError] = useState<string | null>(null)
+
+const closeStatusDialog = () => {
+  if (isTogglingStatus) return
+  setTogglingCategory(null)
+  setToggleError(null)
+}
+
+const confirmToggleStatus = async () => {
+  if (!togglingCategory) return
+  setIsTogglingStatus(true)
+  setToggleError(null)
+  try {
+    await setCategoryActive(togglingCategory.id, !togglingCategory.isActive)
+    await loadCategories(true)
+    setTogglingCategory(null)
+  } catch (error) {
+    setToggleError(error instanceof Error ? error.message : "Unable to update this category's status.")
+  } finally {
+    setIsTogglingStatus(false)
+  }
+}
 
   // `silent` reloads (after a create/update/delete) refresh the list without
   // flipping the whole panel back to the loading state. This deliberately does
@@ -127,27 +148,6 @@ export function CategoriesPage() {
     }
   }
 
-  const closeDeleteDialog = () => {
-    if (isDeleting) return
-    setDeletingCategory(null)
-    setDeleteError(null)
-  }
-
-  const confirmDelete = async () => {
-    if (!deletingCategory) return
-    setIsDeleting(true)
-    setDeleteError(null)
-    try {
-      await deleteCategory(deletingCategory.id)
-      await loadCategories(true)
-      setDeletingCategory(null)
-    } catch (error) {
-      setDeleteError(error instanceof Error ? error.message : 'Unable to delete this category.')
-    } finally {
-      setIsDeleting(false)
-    }
-  }
-
   const changePage = (page: number) => {
     setCurrentPage(Math.min(Math.max(page, 1), totalPages))
     requestAnimationFrame(() => panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
@@ -179,15 +179,15 @@ export function CategoriesPage() {
           search={search}
           onSearchChange={(value) => { setSearch(value); setCurrentPage(1) }}
         />
-        <CategoryList categories={visibleCategories} startIndex={startIndex} onEdit={openEditModal} onDelete={setDeletingCategory} />
-        <BookingPagination
-          currentPage={visiblePage}
-          pageSize={pageSize}
-          totalItems={filteredCategories.length}
-          totalPages={totalPages}
-          onChange={changePage}
-          ariaLabel="Categories pagination"
-          itemLabel="categories"
+        <CategoryList categories={visibleCategories} startIndex={startIndex} onEdit={openEditModal} onToggleActive={setTogglingCategory} />
+          <BookingPagination
+            currentPage={visiblePage}
+            pageSize={pageSize}
+            totalItems={filteredCategories.length}
+            totalPages={totalPages}
+            onChange={changePage}
+            ariaLabel="Categories pagination"
+            itemLabel="categories"
         />
       </section>
 
@@ -201,13 +201,14 @@ export function CategoriesPage() {
           onSubmit={saveCategory}
         />
       )}
-      {deletingCategory && (
-        <DeleteCategoryDialog
-          category={deletingCategory}
-          isDeleting={isDeleting}
-          errorMessage={deleteError}
-          onClose={closeDeleteDialog}
-          onConfirm={confirmDelete}
+
+      {togglingCategory && (
+        <CategoryStatusDialog
+          category={togglingCategory}
+          isSubmitting={isTogglingStatus}
+          errorMessage={toggleError}
+          onClose={closeStatusDialog}
+          onConfirm={confirmToggleStatus}
         />
       )}
     </div>

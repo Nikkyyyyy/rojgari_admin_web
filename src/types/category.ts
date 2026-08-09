@@ -32,3 +32,13 @@ export interface CategoryApiItem {
   display_order: number
   total_workers: number
 }
+
+export interface ServiceCategory {
+  id: string
+  name: string
+  description: string
+  iconName: CategoryIconKey
+  displayOrder: number
+  workerCount: number
+  isActive: boolean
+}
