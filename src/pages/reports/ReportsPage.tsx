@@ -34,6 +34,7 @@ export function ReportsPage() {
       .then((points) => {
         setTrend(points)
         setTrendState('ready')
+        setTrendUpdatedAt(new Date())
       })
       .catch(() => {
         if (!getCachedBookingsTrend()) {
@@ -50,6 +51,7 @@ export function ReportsPage() {
   const [activeUsersHistory, setActiveUsersHistory] = useState<number[]>([])
   const [activeUsersState, setActiveUsersState] = useState<AdminDataState>('loading')
   const [activeUsersUpdatedAt, setActiveUsersUpdatedAt] = useState<Date | null>(null)
+  const [trendUpdatedAt, setTrendUpdatedAt] = useState<Date | null>(null)
   const mountedRef = useRef(true)
   const activeUsersIntervalRef = useRef<number | undefined>(undefined)
 
@@ -98,6 +100,10 @@ export function ReportsPage() {
   const updatedLabel = activeUsersUpdatedAt
     ? `Updated ${activeUsersUpdatedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`
     : 'Updated —'
+  
+  const trendUpdatedLabel = trendUpdatedAt
+  ? `Updated ${trendUpdatedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`
+  : 'Updated —'
 
   return (
     <>
@@ -116,6 +122,7 @@ export function ReportsPage() {
               title="Bookings Trend (Last 24 Hours)"
               value={insights.totalBookings}
               subtitle="Total bookings in last 24 hours"
+              footerRight={trendUpdatedLabel}
             />
           ) : (
             <AdminDataStatePanel state={trendState} resourceName="booking trend summary" onRetry={loadTrend} />
@@ -128,12 +135,7 @@ export function ReportsPage() {
               title="Active Users (Right Now)"
               value={activeUsers}
               subtitle="Users active Right now"
-              badge="Live"
-              footerRight={
-                <>
-                  {updatedLabel} <MdRefresh aria-hidden="true" />
-                </>
-              }
+              footerRight={updatedLabel}
             />
           ) : (
             <AdminDataStatePanel state={activeUsersState} resourceName="active users summary" />

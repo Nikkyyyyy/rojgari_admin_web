@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import type { IconType } from 'react-icons'
-import { MdInfoOutline } from 'react-icons/md'
 
 interface ReportSummaryCardProps {
   tone: 'blue' | 'green'
@@ -28,7 +27,6 @@ export function ReportSummaryCard({
           <Icon aria-hidden="true" />
         </span>
         <span className="report-summary-card__title">{title}</span>
-        <MdInfoOutline className="report-summary-card__info" aria-hidden="true" />
         {badge && <span className="report-summary-card__badge">{badge}</span>}
       </div>
       <strong className="report-summary-card__value">{value}</strong>

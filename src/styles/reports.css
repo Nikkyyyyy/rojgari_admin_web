@@ -194,6 +194,10 @@
   font-size: 1rem;
 }
 
+.reports-panel__updated-label {
+  margin-left: auto;
+}
+
 .reports-live-dot {
   width: 0.45rem;
   height: 0.45rem;

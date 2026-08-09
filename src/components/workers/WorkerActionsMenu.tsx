@@ -3,7 +3,6 @@ import {
   MdContentCopy,
   MdMoreVert,
   MdOutlineAccountCircle,
-  MdOutlineManageAccounts,
   MdVerifiedUser,
 } from 'react-icons/md'
 import type { WorkerListItem } from '../../types/worker'
@@ -100,10 +99,6 @@ export function WorkerActionsMenu({
             Copy Email Address
           </button>
           <span className="worker-actions-menu__divider" role="separator" />
-          <button type="button" role="menuitem" onClick={() => choose(onToggleAccount)}>
-            <MdOutlineManageAccounts aria-hidden="true" />
-            {worker.accountStatus === 'active' ? 'Mark Inactive' : 'Reactivate'}
-          </button>
         </div>
       )}
     </div>

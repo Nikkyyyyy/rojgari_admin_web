@@ -1,4 +1,3 @@
-import { MdRefresh } from 'react-icons/md'
 import { Area, AreaChart, PolarAngleAxis, RadialBar, RadialBarChart, ResponsiveContainer } from 'recharts'
 
 interface ActiveUsersPanelProps {
@@ -66,8 +65,8 @@ export function ActiveUsersPanel({ value, history, refreshIntervalSeconds, updat
 
       <div className="reports-panel__footer">
         <span className="reports-live-dot" aria-hidden="true" />
-        <span>Auto refresh every {refreshIntervalSeconds} seconds . {updatedLabel}</span>
-        <MdRefresh className="reports-panel__footer-icon" aria-hidden="true" />
+        <span>Auto refresh every {refreshIntervalSeconds} seconds.</span>
+        <span className="reports-panel__updated-label">{updatedLabel}</span>
       </div>
     </section>
   )
